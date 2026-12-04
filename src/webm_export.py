@@ -10,8 +10,8 @@ from pathlib import Path
 
 
 PNG_PREFIX = "data:image/png;base64,"
-MAX_ENCODED = 25_000_000
-MAX_FILE_BYTES = 256 * 1024
+MAX_ENCODED = 1_500_000_000
+MAX_FILE_BYTES = 1_000_000_000
 
 
 def save_webm_file(params):
@@ -22,12 +22,12 @@ def save_webm_file(params):
     frames = params.get("frames")
     fps = params.get("fps")
 
-    if not isinstance(frames, list) or not frames:
+    if not isinstance(frames, list) or not 1 <= len(frames) <= 1200:
         raise ValueError("Нет кадров для экспорта.")
-    if type(fps) not in (int, float) or not 1 <= fps <= 30:
-        raise ValueError("Для стикера выбери FPS от 1 до 30.")
-    if len(frames) / fps > 3:
-        raise ValueError("Стикер должен длиться не больше 3 секунд.")
+    if type(fps) not in (int, float) or not 1 <= fps <= 60:
+        raise ValueError("FPS должен быть от 1 до 60.")
+    if len(frames) / fps > 20:
+        raise ValueError("Анимация должна длиться не больше 20 секунд.")
 
     encoded_total = 0
     source_size = None
@@ -48,8 +48,8 @@ def save_webm_file(params):
                 raise ValueError("Не PNG")
             with Image.open(BytesIO(raw)) as source:
                 if source.format != "PNG" or not (
-                    1 <= source.width <= 512 and
-                    1 <= source.height <= 512
+                    1 <= source.width <= 4096 and
+                    1 <= source.height <= 4096
                 ):
                     raise ValueError("Недопустимый размер PNG.")
                 rgba = source.convert("RGBA")
@@ -63,9 +63,6 @@ def save_webm_file(params):
         elif rgba.size != source_size:
             raise ValueError("Все кадры должны быть одного размера.")
 
-        # У нас квадратные холсты. Увеличиваем пиксели без сглаживания.
-        if rgba.size != (512, 512):
-            rgba = rgba.resize((512, 512), Image.Resampling.NEAREST)
         rgba_frames.append(rgba.tobytes())
 
     from .export_settings import get_export_directory
@@ -81,7 +78,7 @@ def save_webm_file(params):
         imageio_ffmpeg.get_ffmpeg_exe(),
         "-hide_banner", "-loglevel", "error", "-y",
         "-f", "rawvideo", "-pixel_format", "rgba",
-        "-video_size", "512x512",
+        "-video_size", f"{source_size[0]}x{source_size[1]}",
         "-framerate", str(fps), "-i", "pipe:0",
         "-an", "-c:v", "libvpx-vp9",
         "-pix_fmt", "yuva420p",
@@ -135,8 +132,8 @@ def save_webm_file(params):
             "path": str(destination),
             "frames": len(frames),
             "fps": fps,
-            "width": 512,
-            "height": 512,
+            "width": source_size[0],
+            "height": source_size[1],
             "bytes": file_size,
         }
     finally:

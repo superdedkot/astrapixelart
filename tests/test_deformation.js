@@ -12,14 +12,16 @@ function element() {
 }
 let source = { width: 8, height: 8, data: new Uint8ClampedArray(8 * 8 * 4) };
 for (const [x, y] of [[3, 3], [4, 3], [3, 4], [4, 4]]) source.data.set([255, 0, 0, 255], (y * 8 + x) * 4);
-let undo = 0, saves = 0, written;
+let undo = 0, saves = 0, written, finished = 0;
 const context = {
   document: { getElementById: id => elements[id] ||= element(), createElement: element, addEventListener() {} },
-  canvas: element(), status: {}, tool: "pen", selectionMask: null, selectionMove: null,
+  canvas: element(), status: {}, tool: "pen", selectionMask: null, selectionBounds: null, selectionMove: null,
   selectedLayer: { visible: true, canvas: { width: 8, height: 8, getContext: () => ({
     getImageData: () => source, putImageData: image => { written = image; } }) } },
   chooseTool: name => { context.tool = name; }, stopDrawing() {},
-  rememberAction: () => undo++, scheduleSave: () => saves++, redraw() {}, renderLayers() {}, drawSelectionOutline() {},
+  beginDeformationHistory: (from, to) => { undo++; assert.ok(from.right > from.left && to.right > to.left); },
+  finishStrokeHistory: () => finished++,
+  scheduleSave: () => saves++, redraw() {}, renderLayers() {}, drawSelectionOutline() {},
   ImageData: class { constructor(data, width, height) { Object.assign(this, { data, width, height }); } }
 };
 vm.createContext(context);
@@ -45,6 +47,7 @@ assert.equal(elements["#deformation-y"].value, "200");
 elements["#deformation-apply"].handlers.click();
 assert.equal(count(written), 24);
 assert.equal(undo, 1);
+assert.equal(finished, 1);
 assert.equal(saves, 1);
 context.selectedLayer.visible = false;
 elements["#deformation-apply"].handlers.click();

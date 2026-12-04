@@ -99,7 +99,10 @@ function setup() {
     status: { textContent: "" },
     newId: () => "new-id",
     pausePlayback() {}, stopDrawing() {},
-    restoreSnapshot(snapshot) { context.restored = snapshot; },
+    restoreSnapshot(snapshot, reuseLayers) {
+      context.restored = snapshot;
+      context.reusedLayers = reuseLayers;
+    },
     updateHistoryButtons() {}, renderFormats() {}, renderFrames() {},
     readFileAsDataUrl: async () => "image-data",
     loadImage: async () => sheet(formats[2])
@@ -167,6 +170,7 @@ async function main() {
   assert.equal(valid.context.animationName, "Walk");
   assert.equal(valid.context.fps, 17);
   assert.equal(valid.context.restored, valid.context.frames[0]);
+  assert.equal(valid.context.reusedLayers, true);
   assert.equal(valid.context.undoHistory.length, 0);
   assert.equal(valid.context.redoHistory.length, 0);
   assert.equal(valid.context.selectionMove, null);
@@ -177,7 +181,7 @@ async function main() {
     const { context: c, old, setActive } = setup();
     const file = pngFile();
     if (failure === "extension") file.name = "test.jpg";
-    if (failure === "size") file.size = 21 * 1024 * 1024;
+    if (failure === "size") file.size = 101 * 1024 * 1024;
     if (failure === "signature") file.slice = () => ({ arrayBuffer: async () => new ArrayBuffer(8) });
     if (failure === "decode") c.loadImage = async () => { throw new Error("decode failed"); };
     if (failure === "grid") c.loadImage = async () => ({ naturalWidth: 25, naturalHeight: 16 });

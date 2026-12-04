@@ -100,7 +100,7 @@ class ApngExportTests(unittest.TestCase):
         frame = png_data(self.first)
         invalid = [
             {"frames": [], "fps": 12},
-            {"frames": [frame] * 301, "fps": 12},
+            # A single frame is valid APNG in 0.4.0.
             {"frames": "not a list", "fps": 12},
             *({"frames": [frame], "fps": fps} for fps in
               [None, True, "12", 0, 61, float("nan"), float("inf")]),
@@ -109,7 +109,8 @@ class ApngExportTests(unittest.TestCase):
             {"frames": [PNG_PREFIX + "!invalid!"], "fps": 12},
             {"frames": [PNG_PREFIX + base64.b64encode(b"not png").decode()], "fps": 12},
             {"frames": [frame, png_data(Image.new("RGBA", (2, 2)))], "fps": 12},
-            {"frames": [png_data(Image.new("RGBA", (513, 1)))], "fps": 12},
+            # 0.4.0 supports up to 4096×4096; keep the invalid case above that.
+            {"frames": [png_data(Image.new("RGBA", (4097, 1)))], "fps": 12},
         ]
         for params in invalid:
             with self.subTest(params=str(params)[:100]):

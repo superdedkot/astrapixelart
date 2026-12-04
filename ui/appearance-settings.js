@@ -1,8 +1,8 @@
 "use strict";
 (() => {
   const storageKey = "astrapixelart.appearance.v1";
-  const defaults = { opacity: 90, radius: 22, glass: false, blur: 10,
-    font: "pixel", color: "#f3e9eb", panelColor: "#411622",
+  const defaults = { mode: "astra", opacity: 90, radius: 22, glass: false, blur: 10,
+    font: "regular", color: "#f3e9eb", panelColor: "#411622",
     controlColor: "#ff7775", toggleColor: "#cf1c29", secondaryColor: "#2c2c30",
     buttonColor: "#ffffff", buttonOpacity: 8 };
   const fonts = {
@@ -15,6 +15,7 @@
     const number = (key, min, max) => typeof data[key] === "number" && Number.isFinite(data[key])
       ? Math.round(Math.max(min, Math.min(max, data[key]))) : defaults[key];
     return {
+      mode: data.mode === "custom" ? "custom" : "astra",
       opacity: number("opacity", 10, 100), radius: number("radius", 0, 36),
       glass: typeof data.glass === "boolean" ? data.glass : defaults.glass,
       blur: number("blur", 0, 24), buttonOpacity: number("buttonOpacity", 0, 100),
@@ -37,8 +38,11 @@
   const element = name => document.getElementById(`appearance-${name}`);
   const controls = Object.fromEntries(Object.keys(defaults).map(key => [key, element(key)]));
   const status = element("status");
+  const modeButtons = [...document.querySelectorAll("[data-appearance-mode]")];
 
   function applyAppearance() {
+    const inherited = settings.mode === "astra";
+    document.documentElement.setAttribute("data-apa-appearance", settings.mode);
     const style = document.documentElement.style;
     const rgb = hex => hex.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16)).join(", ");
     style.setProperty("--apa-surface", `rgba(${rgb(settings.panelColor)}, ${settings.opacity / 100})`);
@@ -59,12 +63,18 @@
     for (const key of Object.keys(defaults)) {
       if (key === "glass") controls[key].checked = settings[key];
       else controls[key].value = String(settings[key]);
+      controls[key].disabled = inherited && key !== "mode";
     }
     element("opacity-value").textContent = `${settings.opacity}%`;
     element("radius-value").textContent = `${settings.radius} px`;
     element("blur-value").textContent = `${settings.blur} px`;
     element("buttonOpacity-value").textContent = `${settings.buttonOpacity}%`;
-    controls.blur.disabled = !settings.glass;
+    controls.blur.disabled = inherited || !settings.glass;
+    element("reset-windows").disabled = inherited;
+    element("reset-fonts").disabled = inherited;
+    for (const button of modeButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.appearanceMode === settings.mode));
+    }
   }
   function saveAppearance() {
     const currentRevision = ++revision;
@@ -88,16 +98,21 @@
     requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   }
   for (const [key, control] of Object.entries(controls)) {
-    control.addEventListener(key === "glass" || key === "font" ? "change" : "input", () => {
+    control.addEventListener(["glass", "font", "mode"].includes(key) ? "change" : "input", () => {
       const value = key === "glass" ? control.checked :
         ["opacity", "radius", "blur", "buttonOpacity"].includes(key) ? Number(control.value) : control.value;
       settings = normalizeAppearance({ ...settings, [key]: value });
       saveAppearance();
     });
   }
+  for (const button of modeButtons) {
+    button.addEventListener("click", () => {
+      settings = normalizeAppearance({ ...settings, mode: button.dataset.appearanceMode });
+      saveAppearance();
+    });
+  }
   element("reset-windows").addEventListener("click", () => {
     for (const key of ["opacity", "radius", "glass", "blur", "panelColor", "controlColor", "toggleColor", "secondaryColor", "buttonColor", "buttonOpacity"]) settings[key] = defaults[key];
-    saveAppearance();
     saveAppearance();
   });
   element("reset-fonts").addEventListener("click", () => {

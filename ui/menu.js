@@ -60,50 +60,16 @@
   }
 
   async function drawThumbnail(id, preview, version) {
-    const result = await astra.callBackend("load_project", { id });
-    const project = result.project;
-
-    if (!project || !Array.isArray(project.layers)) {
-      throw new Error("Проект повреждён.");
-    }
-
-    const images = await Promise.all(
-      project.layers.map((layer) => decodeImage(layer.data))
-    );
-
+    const result = await astra.callBackend("project_preview", { id });
     if (version !== renderVersion || currentSection !== "gallery") {
       return;
     }
-
+    const image = await decodeImage(result.dataUrl);
+    if (version !== renderVersion || currentSection !== "gallery") return;
     const context = preview.getContext("2d");
     context.clearRect(0, 0, preview.width, preview.height);
     context.imageSmoothingEnabled = false;
-
-    // Слои хранятся сверху вниз. Рисуем снизу вверх.
-    for (let i = project.layers.length - 1; i >= 0; i--) {
-      const layer = project.layers[i];
-      if (layer.visible === false) continue;
-
-      const opacity = Number(layer.opacity);
-      context.globalAlpha = Number.isFinite(opacity)
-        ? Math.max(0, Math.min(100, opacity)) / 100
-        : 1;
-
-      const image = images[i];
-      const size = Number(project.size);
-      if (image.width === size * 3 && image.height === size * 3) {
-        context.drawImage(
-          image, size, size, size, size,
-          0, 0, preview.width, preview.height
-        );
-      } else {
-        context.drawImage(
-          image, 0, 0, preview.width, preview.height
-        );
-      }
-    }
-
-    context.globalAlpha = 1;
+    context.drawImage(image, 0, 0, preview.width, preview.height);
   }
 
   async function renderGalleryPage() {
@@ -187,8 +153,10 @@
         try {
           await drawThumbnail(entry.item.id, entry.preview, version);
         } catch (error) {
-          entry.preview.title =
-            `Не удалось показать миниатюру: ${error.message}`;
+          if (version === renderVersion && currentSection === "gallery") {
+            entry.preview.title =
+              `Не удалось показать миниатюру: ${error.message}`;
+          }
         }
       }
     }
@@ -202,23 +170,48 @@
   }
 
   async function refreshLargeGallery() {
+    const version = renderVersion;
     message.textContent = "Загружаю список проектов...";
 
     try {
       // Сохраняем даже последние изменения, не дожидаясь автосохранения.
       await saveNow();
+      if (version !== renderVersion || currentSection !== "gallery") return;
       const result = await astra.callBackend("list_projects", {});
+      if (version !== renderVersion || currentSection !== "gallery") return;
       projects = Array.isArray(result.projects)
         ? result.projects
         : [];
       await renderGalleryPage();
     } catch (error) {
-      message.textContent =
-        `Не удалось открыть галерею: ${error.message}`;
+      if (version === renderVersion && currentSection === "gallery") {
+        message.textContent =
+          `Не удалось открыть галерею: ${error.message}`;
+      }
     }
   }
 
-  tabs.art.addEventListener("click", () => showSection("art"));
+  tabs.art.addEventListener("click", (event) => {
+    const started = performance.now();
+    const diagnostics = globalThis.apaDiagnostics;
+    const size = document.getElementById("canvas")?.width;
+    if (!diagnostics || !(size >= 2048) || currentSection === "art") {
+      showSection("art");
+      return;
+    }
+    const token = diagnostics.begin("tab", size, "art");
+    try {
+      showSection("art");
+    } catch (error) {
+      diagnostics.finish(token, "error");
+      throw error;
+    }
+    const handler = performance.now() - started;
+    const version = renderVersion;
+    diagnostics.observeFrames(token, started, () => currentSection === "art" && renderVersion === version);
+    diagnostics.report(token, {handler, input_delay: diagnostics.inputDelay(event, started)});
+    diagnostics.finish(token);
+  });
   tabs.animation.addEventListener(
     "click", () => showSection("animation")
   );

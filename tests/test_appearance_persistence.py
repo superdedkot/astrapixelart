@@ -24,12 +24,12 @@ class AppearanceTests(unittest.TestCase):
             scope = dict(PROJECTS_DIR=Path(directory) / "projects", json=json, re=re, os=os)
             exec(compile(ast.Module(body=methods, type_ignores=[]), "appearance", "exec"), scope)
             self.assertIsNone(asyncio.run(scope["load_appearance"](None))["settings"])
-            settings = dict(opacity=55, radius=12, blur=7, glass=True, font="pixel", color="#abcdef",
+            settings = dict(mode="astra", opacity=55, radius=12, blur=7, glass=True, font="pixel", color="#abcdef",
                             panelColor="#411622", controlColor="#ff7775", toggleColor="#cf1c29",
                             secondaryColor="#123456", buttonColor="#abcdef", buttonOpacity=45)
             asyncio.run(scope["save_appearance"](None, settings=settings))
             self.assertEqual(asyncio.run(scope["load_appearance"](None))["settings"], settings)
-            for key, value in [("opacity", -1), ("radius", True), ("blur", float("nan")),
+            for key, value in [("mode", "bad"), ("mode", []), ("opacity", -1), ("radius", True), ("blur", float("nan")),
                                ("font", "bad"), ("glass", 1), ("color", "red"),
                                ("secondaryColor", "red"), ("buttonColor", "#fff"),
                                ("buttonOpacity", -1), ("buttonOpacity", True),
@@ -42,6 +42,7 @@ class AppearanceTests(unittest.TestCase):
             restored = asyncio.run(scope["load_appearance"](None))["settings"]
             self.assertEqual(restored["secondaryColor"], "#2c2c30")
             self.assertEqual(restored["buttonOpacity"], 8)
+            self.assertEqual(restored["mode"], "astra")
 
     def test_bundled_fonts_have_russian_alphabet(self):
         for name in ("Tiny5.ttf", "Caveat.ttf"):

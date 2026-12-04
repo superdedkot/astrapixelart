@@ -21,8 +21,12 @@ async function main() {
       chosenFormat: layout, canvas: { width: size },
       frames: Array.from({ length: count }, (_, index) => ({ size,
         layers: [{ visible: true, opacity: 100, canvas: { width: 24, height: 24, index } }] })),
-      window: { animationPlayback: { pause() {} } },
+      window: { animationPlayback: { pause() {} },
+        async largeUiUpload(method, params) {
+          saved = {method, params}; return {path: "fixture.png"};
+        } },
       initializeFrames() {}, captureFrame() {}, status: {},
+      frameLayerCanvas(layer) { return layer.canvas; },
       document: { createElement() {
         sheet = { getContext: () => ({ drawImage: (...args) => draws.push(args) }),
           toDataURL: () => "data:image/png;base64,fixture" };

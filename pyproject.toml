@@ -1,7 +1,7 @@
 [project]
 name = "astrapixelart"
-version = "0.3.3"
-description = "An Astra plugin"
+version = "0.4.0"
+description = "Drawing and frame-by-frame animation inside Astra, with editable copies of 2D avatars."
 requires-python = ">=3.10"
 dependencies = [
     "astra-plugin-sdk>=0.6,<0.7",

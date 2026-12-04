@@ -43,7 +43,18 @@
       if (result.cancelled) {
         status.textContent = "Выбор отменён. Папка не изменена.";
       } else {
-        input.value = result.directory;
+        // The native picker runs in a separate process. Persist the returned
+        // path through the regular backend call as a second, explicit step;
+        // this avoids showing a successful choice while exports still use the
+        // previous destination.
+        if (method === "choose_export_directory" && result.directory) {
+          const saved = await astra.callBackend("set_export_directory", {
+            directory: result.directory
+          });
+          input.value = saved.directory || result.directory;
+        } else {
+          input.value = result.directory;
+        }
         status.textContent = method === "get_export_settings" ? "" : "Папка экспорта сохранена.";
       }
       return true;

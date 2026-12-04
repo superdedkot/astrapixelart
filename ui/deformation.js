@@ -30,6 +30,9 @@ function scaleLayerPixels(source, scaleX, scaleY) {
     }
   }
   return { data: result, width, height,
+    sourceBounds: {left, top, right: right + 1, bottom: bottom + 1},
+    targetBounds: {left: Math.max(0, dx), top: Math.max(0, dy),
+      right: Math.min(width, dx + targetWidth), bottom: Math.min(height, dy + targetHeight)},
     clipped: dx < 0 || dy < 0 || dx + targetWidth > width || dy + targetHeight > height };
 }
 
@@ -103,18 +106,32 @@ function scaleLayerPixels(source, scaleX, scaleY) {
     if (tool !== "deform") return;
     if (!selectedLayer.visible) { status.textContent = "Выбранный слой скрыт."; return; }
     const sx = Number(x.value) / 100, sy = Number(y.value) / 100;
+    let historyStarted = false;
+    const diagnostic = sx !== 1 || sy !== 1
+      ? globalThis.apaDiagnostics?.begin("deform", canvas.width) : null;
     try {
       if (sx === 1 && sy === 1) return;
       const image = selectedLayer.canvas;
       const context = image.getContext("2d");
+      globalThis.apaDiagnostics?.checkpoint(diagnostic, "read");
       const scaled = scaleLayerPixels(context.getImageData(0, 0, image.width, image.height), sx, sy);
-      if (!scaled) { status.textContent = "Выбранный слой пуст."; return; }
+      if (!scaled) {
+        status.textContent = "Выбранный слой пуст.";
+        globalThis.apaDiagnostics?.finish(diagnostic);
+        return;
+      }
       const result = new ImageData(scaled.data, scaled.width, scaled.height);
       stopDrawing();
-      rememberAction();
+      globalThis.apaDiagnostics?.checkpoint(diagnostic, "history");
+      beginDeformationHistory(scaled.sourceBounds, scaled.targetBounds);
+      historyStarted = true;
+      globalThis.apaDiagnostics?.checkpoint(diagnostic, "write");
       context.putImageData(result, 0, 0);
       selectionMask = null;
+      selectionBounds = null;
       selectionMove = null;
+      finishStrokeHistory();
+      globalThis.apaDiagnostics?.checkpoint(diagnostic, "display");
       drawSelectionOutline();
       redraw();
       renderLayers();
@@ -124,7 +141,12 @@ function scaleLayerPixels(source, scaleX, scaleY) {
       status.textContent = scaled.clipped
         ? "Слой масштабирован. Часть рисунка вышла за пределы запаса слоя и обрезана. Можно отменить."
         : "Слой масштабирован. Можно отменить через Ctrl+Z.";
-    } catch (error) { status.textContent = `Не удалось изменить размер: ${error.message}`; }
+      globalThis.apaDiagnostics?.finish(diagnostic);
+    } catch (error) {
+      if (historyStarted) strokeHistory = null;
+      globalThis.apaDiagnostics?.finish(diagnostic, "error");
+      status.textContent = `Не удалось изменить размер: ${error.message}`;
+    }
   });
   function setScaleFromDrag(position, event) {
     const rect = canvas.getBoundingClientRect();

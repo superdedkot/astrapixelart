@@ -128,7 +128,7 @@
   panelsToggle.type = "button";
   panelsToggle.hidden = true;
   panelsToggle.setAttribute("aria-controls", "animation-format animation-frames animation-reserve");
-  workspace.querySelector(".canvas-panel h2").appendChild(panelsToggle);
+  workspace.querySelector(".canvas-panel-header").appendChild(panelsToggle);
 
   function syncBottomPanels(active) {
     document.body.classList.toggle("animation-panels-collapsed", active && bottomPanelsCollapsed);
@@ -210,6 +210,7 @@
     for (let index = frame.layers.length - 1; index >= 0; index--) {
       const layer = frame.layers[index];
       if (layer.visible === false) continue;
+      if (!layer.canvas) continue;
       buffer.globalAlpha = Math.max(0, Math.min(100, Number(layer.opacity))) / 100;
       const image = layer.canvas;
       if (image.width === frame.size * 3 && image.height === frame.size * 3) {
@@ -246,9 +247,6 @@
   });
 
   function emptyFrame() {
-    const image = document.createElement("canvas");
-    image.width = canvas.width * 3;
-    image.height = canvas.height * 3;
     return {
       size: canvas.width,
       selectedIndex: 0,
@@ -257,11 +255,34 @@
       selectionMask: null,
       layers: [{
         name: "Слой 1",
-        canvas: image,
+        canvas: null,
         visible: true,
         opacity: 100
       }]
     };
+  }
+
+  // A blank frame has no backing store until it is edited. Never hand the
+  // shared export canvas to the editor: each opened frame owns its canvas.
+  function materializeFrame(frame) {
+    for (const layer of frame.layers) {
+      if (layer.canvas) continue;
+      const image = document.createElement("canvas");
+      image.width = frame.size * 3;
+      image.height = frame.size * 3;
+      layer.canvas = image;
+    }
+  }
+
+  let blankExportCanvas = null;
+  function frameLayerCanvas(layer, size) {
+    if (layer.canvas) return layer.canvas;
+    if (!blankExportCanvas || blankExportCanvas.width !== size * 3) {
+      blankExportCanvas = document.createElement("canvas");
+      blankExportCanvas.width = size * 3;
+      blankExportCanvas.height = size * 3;
+    }
+    return blankExportCanvas;
   }
 
   function initializeFrames() {
@@ -270,24 +291,66 @@
       { length: chosenFormat.count },
       () => emptyFrame()
     );
-    // Первый кадр — текущий пустой черновик анимации.
-    frames[0] = takeSnapshot();
+    // Черновик уже владеет холстами первого кадра. Не копируем их ещё раз.
+    captureFrame();
   }
 
   function captureFrame() {
     if (frames && tabAnimation.classList.contains("active")) {
       stopDrawing();
-      frames[chosenFrame] = takeSnapshot();
+      // The editor already owns these mutable canvases; hand them to the frame
+      // without a second full 3×3 copy. Undo snapshots remain independent.
+      frames[chosenFrame] = {
+        size: canvas.width,
+        selectedIndex: selectedIndex(),
+        nextLayerNumber,
+        usedColors: [...usedColors],
+        selectionMask: selectionMask ? new Uint8Array(selectionMask) : null,
+        layers: layers.map((layer) => ({
+          name: layer.name, canvas: layer.canvas,
+          visible: layer.visible, opacity: layer.opacity
+        }))
+      };
     }
   }
 
-  function openFrame(index) {
+  function openFrame(index, fromPlayback = false) {
     if (index === chosenFrame) return;
+    const diagnostic = !fromPlayback
+      ? window.apaDiagnostics?.begin("frame", canvas.width) : null;
+    try {
+      openFrameTracked(index, diagnostic);
+      window.apaDiagnostics?.finish(diagnostic);
+    } catch (error) {
+      window.apaDiagnostics?.finish(diagnostic, "error");
+      throw error;
+    }
+  }
+
+  function openFrameTracked(index, diagnostic) {
+    const previous = chosenFrame;
     captureFrame();
+    window.apaDiagnostics?.checkpoint(diagnostic, "read");
     chosenFrame = index;
     selectionMove = null;
-    restoreSnapshot(frames[index]);
-    renderFrames();
+    materializeFrame(frames[index]);
+    restoreSnapshot(frames[index], true);
+    window.apaDiagnostics?.checkpoint(diagnostic, "display");
+    // Card count/layout is unchanged: update only the two affected cards.
+    // Rebuilding every thumbnail on every click or playback tick is costly.
+    frameInfo.textContent = `Кадр ${chosenFrame + 1} из ${frames.length}`;
+    const cards = frameList.querySelectorAll(".frame-card");
+    if (cards.length !== frames.length) {
+      renderFrames();
+    } else {
+      const oldButton = cards[previous].firstElementChild;
+      const nextButton = cards[index].firstElementChild;
+      oldButton.classList.remove("active");
+      nextButton.classList.add("active");
+      const thumbnail = oldButton.querySelector(".frame-thumbnail");
+      if (thumbnail) drawFrameThumbnail(frames[previous], thumbnail);
+      updateOnionSkin();
+    }
   }
 
   function renderFrames() {
@@ -343,15 +406,16 @@
       add.title = "Добавить пустой кадр";
       add.setAttribute("aria-label", "Добавить пустой кадр");
       add.addEventListener("click", () => {
-        if (frames.length >= 300) {
-          status.textContent = "Не больше 300 кадров.";
+        if (frames.length >= 1200) {
+          status.textContent = "Не больше 1200 кадров (20 секунд при 60 FPS).";
           return;
         }
         captureFrame();
         frames.push(emptyFrame());
         chosenFrame = frames.length - 1;
         selectionMove = null;
-        restoreSnapshot(frames[chosenFrame]);
+        materializeFrame(frames[chosenFrame]);
+        restoreSnapshot(frames[chosenFrame], true);
         renderFrames();
         frameList.scrollLeft = frameList.scrollWidth;
       });
@@ -369,6 +433,7 @@
     for (let index = frame.layers.length - 1; index >= 0; index--) {
       const layer = frame.layers[index];
       if (layer.visible === false) continue;
+      if (!layer.canvas) continue;
       const opacity = Number(layer.opacity);
       context.globalAlpha = Number.isFinite(opacity)
         ? Math.max(0, Math.min(100, opacity)) / 100 : 1;
@@ -450,7 +515,8 @@
           while (frames.length < format.count) frames.push(emptyFrame());
           chosenFrame = Math.min(chosenFrame, frames.length - 1);
           selectionMove = null;
-          restoreSnapshot(frames[chosenFrame]);
+          materializeFrame(frames[chosenFrame]);
+          restoreSnapshot(frames[chosenFrame], true);
         }
 
         chosenFormat = format;
@@ -467,7 +533,7 @@
     stopDrawing();
 
     // Сначала запоминаем текущий кадр с его старым размером.
-    frames[chosenFrame] = takeSnapshot();
+    captureFrame();
 
     // Готовим ВСЕ кадры до изменения редактора.
     const resizedFrames = frames.map((frame) => {
@@ -476,6 +542,7 @@
         size: newSize,
         selectionMask: null,
         layers: frame.layers.map((layer) => {
+          if (!layer.canvas) return { ...layer, canvas: null };
           const image = document.createElement("canvas");
           image.width = newSize * 3;
           image.height = newSize * 3;
@@ -492,7 +559,7 @@
 
     frames = resizedFrames;
     selectionMove = null;
-    restoreSnapshot(frames[chosenFrame]);
+    restoreSnapshot(frames[chosenFrame], true);
 
     // Старая история относится к кадрам прежнего размера.
     undoHistory.length = 0;
@@ -533,7 +600,13 @@
     syncBottomPanels(active);
     if (active) {
       initializeFrames();
-      renderFrames();
+      if (frameList.querySelectorAll(".frame-card").length !== frames.length) {
+        renderFrames();
+      } else {
+        const thumbnail = frameList.querySelector("button.active .frame-thumbnail");
+        if (thumbnail) drawFrameThumbnail(frames[chosenFrame], thumbnail);
+        updateOnionSkin();
+      }
     }
   }
 
@@ -599,7 +672,7 @@
         pausePlayback();
         return;
       }
-      openFrame((chosenFrame + 1) % frames.length);
+      openFrame((chosenFrame + 1) % frames.length, true);
     }, 1000 / fps);
     playButton.textContent = "⏸ Пауза";
   }
@@ -659,6 +732,16 @@
 
   async function saveAnimationFrames() {
     if (!tabAnimation.classList.contains("active")) return;
+    const diagnostic = window.apaDiagnostics?.begin("animation", canvas.width, "frames");
+    try {
+      return await saveAnimationFramesTracked(diagnostic);
+    } catch (error) {
+      window.apaDiagnostics?.finish(diagnostic, "error");
+      throw error;
+    }
+  }
+
+  async function saveAnimationFramesTracked(diagnostic) {
     if (!window.animationPlayback ||
         !Number.isFinite(window.animationPlayback.fps)) {
       throw new Error("Управление FPS не найдено. Анимация не сохранена.");
@@ -678,7 +761,7 @@
           name: layer.name,
           visible: layer.visible,
           opacity: layer.opacity,
-          data: layer.canvas.toDataURL("image/png")
+          data: frameLayerCanvas(layer, size).toDataURL("image/png")
         }))
       };
     });
@@ -692,7 +775,8 @@
       fps: window.animationPlayback.fps,
       frames: storedFrames
     };
-    await astra.callBackend("save_animation", { animation });
+    window.apaDiagnostics?.checkpoint(diagnostic, "write");
+    await window.largeUiUpload("save_animation", { animation }, diagnostic);
     status.textContent =
       `Анимация сохранена: ${storedFrames.length} кадров, ` +
       `${animation.fps} FPS.`;
@@ -713,7 +797,7 @@
     if (!tabAnimation.classList.contains("active")) {
       throw new Error("Сначала открой вкладку «Анимация».");
     }
-    const validSizes = [8, 16, 32, 64, 128, 256, 512];
+    const validSizes = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
     const format = saved?.format === "custom"
       ? "custom"
       : formats.find((item) => item.count === saved?.format);
@@ -721,7 +805,7 @@
         !/^[0-9a-f]{32}$/.test(saved.id) ||
         !validSizes.includes(saved.size) ||
         !format || !Array.isArray(saved.frames) ||
-        saved.frames.length < 1 || saved.frames.length > 300 ||
+        saved.frames.length < 1 || saved.frames.length > 1200 ||
         (format !== "custom" && saved.frames.length !== format.count)) {
       throw new Error("Файл анимации повреждён.");
     }
@@ -777,7 +861,9 @@
       ? Math.max(1, Math.min(60, Math.round(loadedFps))) : 8;
     fpsInput.value = String(fps);
     selectionMove = null;
-    restoreSnapshot(frames[0]);
+    // Frames were decoded into independent canvases above; do not copy 3×3
+    // layer canvases again just to show the first frame.
+    restoreSnapshot(frames[0], true);
     undoHistory.length = 0;
     redoHistory.length = 0;
     updateHistoryButtons();
@@ -803,7 +889,7 @@
     }
     const size = width / format.columns;
     if (height / format.rows !== size ||
-        ![8, 16, 32, 64, 128, 256, 512].includes(size)) {
+        ![8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096].includes(size)) {
       throw new Error(
         "Клетки должны быть квадратными: 8, 16, 32, 64, 128, 256 или 512 пикселей. " +
         `Для выбранной сетки получилась клетка ${size}×${height / format.rows}.`
@@ -836,8 +922,8 @@
     if (!file || !/\.png$/i.test(file.name)) {
       throw new Error("Выбери PNG с раскадровкой.");
     }
-    if (file.size > 20 * 1024 * 1024) {
-      throw new Error("Файл больше 20 МБ.");
+    if (file.size > 100 * 1024 * 1024) {
+      throw new Error("Файл больше 100 МБ.");
     }
     const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
     if (signature.length !== 8 ||
@@ -858,7 +944,8 @@
     chosenFrame = 0;
     frames = imported;
     selectionMove = null;
-    restoreSnapshot(frames[0]);
+    // The imported frames already own separate canvases.
+    restoreSnapshot(frames[0], true);
     undoHistory.length = 0;
     redoHistory.length = 0;
     updateHistoryButtons();
@@ -983,6 +1070,15 @@
 
   async function exportAstraSpriteSheet() {
     if (!tabAnimation.classList.contains("active")) return;
+    const diagnostic = window.apaDiagnostics?.begin("export", canvas.width, "sprite_png");
+    try { return await exportAstraSpriteSheetTracked(diagnostic); }
+    catch (error) {
+      window.apaDiagnostics?.finish(diagnostic, "error");
+      throw error;
+    }
+  }
+
+  async function exportAstraSpriteSheetTracked(diagnostic) {
     window.animationPlayback?.pause();
     initializeFrames();
     captureFrame();
@@ -992,7 +1088,7 @@
       ? { count: frames.length, columns: frames.length, rows: 1 }
       : chosenFormat;
     const count = layout.count;
-    if (count < 1 || count > 300 || frames.length !== count) {
+    if (count < 1 || count > 1200 || frames.length !== count) {
       throw new Error("Число кадров не соответствует формату.");
     }
 
@@ -1013,7 +1109,7 @@
       for (let i = frame.layers.length - 1; i >= 0; i--) {
         const layer = frame.layers[i];
         if (!layer.visible) continue;
-        const image = layer.canvas;
+        const image = frameLayerCanvas(layer, size);
         if (image.width !== size * 3 ||
             image.height !== size * 3) {
           throw new Error(
@@ -1035,16 +1131,10 @@
     if (!dataUrl.startsWith(prefix)) {
       throw new Error("Не удалось собрать PNG.");
     }
-    // Текущий Python save_png ограничивает длину base64 двумя миллионами.
-    if (dataUrl.length - prefix.length > 2000000) {
-      throw new Error(
-        "PNG превышает лимит сохранения 2 млн символов. " +
-        "Файл не записан."
-      );
-    }
-    const result = await astra.callBackend("save_png", {
+    window.apaDiagnostics?.checkpoint(diagnostic, "write");
+    const result = await window.largeUiUpload("save_png", {
       data_url: dataUrl
-    });
+    }, diagnostic);
     status.textContent =
       `Спрайтлист ${sheet.width}×${sheet.height} сохранён: ${result.path}`;
   }
@@ -1081,12 +1171,28 @@
 
   async function exportTransparentAnimation(format) {
     if (!tabAnimation.classList.contains("active")) return;
+    const diagnostic = window.apaDiagnostics?.begin("export", canvas.width,
+      format === "APNG" ? "apng" : "gif");
+    try {
+      return await exportTransparentAnimationTracked(format, diagnostic);
+    } catch (error) {
+      window.apaDiagnostics?.finish(diagnostic, "error");
+      throw error;
+    }
+  }
+
+  async function exportTransparentAnimationTracked(format, diagnostic) {
     pausePlayback();
     initializeFrames();
     captureFrame();
 
     const size = canvas.width;
-    const pngFrames = frames.map((frame, index) => {
+    const pngFrames = [];
+    const yieldToUi = () => new Promise((resolve) => {
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(resolve);
+      else resolve();
+    });
+    for (const [index, frame] of frames.entries()) {
       if (frame.size !== size || !Array.isArray(frame.layers) ||
           frame.layers.length < 1) {
         throw new Error(`Неверный размер кадра ${index + 1}.`);
@@ -1101,7 +1207,7 @@
       for (let i = frame.layers.length - 1; i >= 0; i--) {
         const layer = frame.layers[i];
         if (!layer.visible) continue;
-        const image = layer.canvas;
+        const image = frameLayerCanvas(layer, size);
         if (image.width !== size * 3 || image.height !== size * 3) {
           throw new Error(`Повреждён слой кадра ${index + 1}.`);
         }
@@ -1112,13 +1218,15 @@
         );
       }
       output.globalAlpha = 1;
-      return outputCanvas.toDataURL("image/png");
-    });
+      pngFrames.push(outputCanvas.toDataURL("image/png"));
+      await yieldToUi();
+    }
 
-    const result = await astra.callBackend(`export_${format.toLowerCase()}`, {
+    window.apaDiagnostics?.checkpoint(diagnostic, "write");
+    const result = await window.largeUiUpload(`export_${format.toLowerCase()}`, {
       frames: pngFrames,
       fps
-    });
+    }, diagnostic);
     status.textContent =
       `${format} сохранён: ${result.path} (${result.frames} кадров, ${fps} FPS).`;
   }
@@ -1177,12 +1285,26 @@
 
   async function exportAnimationMp4() {
     if (!tabAnimation.classList.contains("active")) return;
+    const diagnostic = window.apaDiagnostics?.begin("export", canvas.width, "mp4");
+    try { return await exportAnimationMp4Tracked(diagnostic); }
+    catch (error) {
+      window.apaDiagnostics?.finish(diagnostic, "error");
+      throw error;
+    }
+  }
+
+  async function exportAnimationMp4Tracked(diagnostic) {
     pausePlayback();
     initializeFrames();
     captureFrame();
 
     const size = canvas.width;
-    const pngFrames = frames.map((frame, index) => {
+    const pngFrames = [];
+    const yieldToUi = () => new Promise((resolve) => {
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(resolve);
+      else resolve();
+    });
+    for (const [index, frame] of frames.entries()) {
       if (frame.size !== size || !Array.isArray(frame.layers) ||
           frame.layers.length < 1) {
         throw new Error(`Неверный размер кадра ${index + 1}.`);
@@ -1197,7 +1319,7 @@
       for (let i = frame.layers.length - 1; i >= 0; i--) {
         const layer = frame.layers[i];
         if (!layer.visible) continue;
-        const image = layer.canvas;
+        const image = frameLayerCanvas(layer, size);
         if (image.width !== size * 3 || image.height !== size * 3) {
           throw new Error(`Повреждён слой кадра ${index + 1}.`);
         }
@@ -1208,13 +1330,15 @@
         );
       }
       imageContext.globalAlpha = 1;
-      return imageCanvas.toDataURL("image/png");
-    });
+      pngFrames.push(imageCanvas.toDataURL("image/png"));
+      await yieldToUi();
+    }
 
-    const result = await astra.callBackend("export_mp4", {
+    window.apaDiagnostics?.checkpoint(diagnostic, "write");
+    const result = await window.largeUiUpload("export_mp4", {
       frames: pngFrames,
       fps
-    });
+    }, diagnostic);
     status.textContent =
       `MP4 сохранён: ${result.path} (${result.frames} кадров, ${fps} FPS).`;
   }
@@ -1247,6 +1371,15 @@
 
   async function exportAnimationWebm() {
     if (!tabAnimation.classList.contains("active")) return;
+    const diagnostic = window.apaDiagnostics?.begin("export", canvas.width, "webm");
+    try { return await exportAnimationWebmTracked(diagnostic); }
+    catch (error) {
+      window.apaDiagnostics?.finish(diagnostic, "error");
+      throw error;
+    }
+  }
+
+  async function exportAnimationWebmTracked(diagnostic) {
     pausePlayback();
     initializeFrames();
     captureFrame();
@@ -1258,7 +1391,12 @@
     }
 
     const size = canvas.width;
-    const pngFrames = frames.map((frame, index) => {
+    const pngFrames = [];
+    const yieldToUi = () => new Promise((resolve) => {
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(resolve);
+      else resolve();
+    });
+    for (const [index, frame] of frames.entries()) {
       if (frame.size !== size ||
           !Array.isArray(frame.layers) ||
           frame.layers.length < 1) {
@@ -1274,7 +1412,7 @@
       for (let i = frame.layers.length - 1; i >= 0; i--) {
         const layer = frame.layers[i];
         if (!layer.visible) continue;
-        const image = layer.canvas;
+        const image = frameLayerCanvas(layer, size);
         if (image.width !== size * 3 || image.height !== size * 3) {
           throw new Error(`Повреждён слой кадра ${index + 1}.`);
         }
@@ -1285,13 +1423,15 @@
         );
       }
       output.globalAlpha = 1;
-      return imageCanvas.toDataURL("image/png");
-    });
+      pngFrames.push(imageCanvas.toDataURL("image/png"));
+      await yieldToUi();
+    }
 
-    const result = await astra.callBackend("export_webm", {
+    window.apaDiagnostics?.checkpoint(diagnostic, "write");
+    const result = await window.largeUiUpload("export_webm", {
       frames: pngFrames,
       fps
-    });
+    }, diagnostic);
     status.textContent =
       `WebM сохранён: ${result.path} (${result.frames} кадров, ${fps} FPS).`;
   }
@@ -1337,7 +1477,8 @@
     fpsInput.value = "8";
     selectionMove = null;
 
-    restoreSnapshot(frames[0]);
+    materializeFrame(frames[0]);
+    restoreSnapshot(frames[0], true);
     undoHistory.length = 0;
     redoHistory.length = 0;
     updateHistoryButtons();
@@ -1468,7 +1609,7 @@
         ? new Uint8Array(frame.selectionMask) : null,
       layers: frame.layers.map((layer) => ({
         ...layer,
-        canvas: copyCanvas(layer.canvas)
+        canvas: layer.canvas ? copyCanvas(layer.canvas) : null
       }))
     };
   }
@@ -1515,7 +1656,8 @@
     frames[target] = cloneAnimationFrame(copiedFrame);
     selectionMove = null;
     if (target === chosenFrame) {
-      restoreSnapshot(frames[target]);
+      materializeFrame(frames[target]);
+      restoreSnapshot(frames[target], true);
       undoHistory.length = 0;
       redoHistory.length = 0;
       updateHistoryButtons();
@@ -1538,7 +1680,8 @@
     frames[target] = emptyFrame();
     selectionMove = null;
     if (target === chosenFrame) {
-      restoreSnapshot(frames[target]);
+      materializeFrame(frames[target]);
+      restoreSnapshot(frames[target], true);
       undoHistory.length = 0;
       redoHistory.length = 0;
       updateHistoryButtons();
@@ -1565,7 +1708,8 @@
       chosenFrame = Math.min(target, frames.length - 1);
     }
     selectionMove = null;
-    restoreSnapshot(frames[chosenFrame]);
+    materializeFrame(frames[chosenFrame]);
+    restoreSnapshot(frames[chosenFrame], true);
     undoHistory.length = 0;
     redoHistory.length = 0;
     updateHistoryButtons();

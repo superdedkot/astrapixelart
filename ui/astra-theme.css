@@ -25,7 +25,7 @@
   --apa-shadow: 0 5px 16px rgba(20, 4, 10, 0.22);
   --apa-radius: 22px;
   --apa-blur: 0px;
-  --apa-font: "APA Pixel", "Segoe UI", sans-serif;
+  --apa-font: "Segoe UI", Arial, sans-serif;
 }
 
 body {
@@ -437,4 +437,227 @@ body #art-page button:where(:not(#used-colors button):not(.deformation-handle)):
 
 @media (prefers-reduced-motion: reduce) {
   body button { transition: none !important; }
+}
+
+body #drawing-mode-switch { display: flex; gap: 4px; margin: 0 0 12px; }
+body #art-page { display: flex; flex-direction: column; }
+body #art-page[hidden] { display: none; }
+body #art-page > .workspace { flex: 1; height: auto; min-height: 0; }
+body #drawing-mode-switch button { padding: 8px 16px; border-radius: 99px; }
+body #drawing-mode-switch button[aria-pressed="true"] { background: var(--apa-secondary); border-color: var(--apa-accent); }
+body #art-coming-soon { padding: 48px 24px; text-align: center; }
+body #art-coming-soon[hidden] { display: none; }
+body #art-page[data-drawing-mode="art"] #viewport { display: none; }
+body #art-page[data-drawing-mode="art"] :is(.tools-panel, .layers-panel) { visibility: hidden; pointer-events: none; }
+body #art-page .canvas-panel-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+}
+body #art-page .canvas-panel-header h2 {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.25;
+  margin: 0;
+}
+body #art-page .canvas-panel-header #drawing-mode-switch {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  min-width: 0;
+  margin: 0;
+  flex-wrap: wrap;
+}
+body #art-page .canvas-panel-header :is(#drawing-mode-switch button, #animation-panels-toggle) {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  font-family: var(--apa-font);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+body #art-page .canvas-panel-header #animation-panels-toggle {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  max-width: 100%;
+  margin: 0;
+  color: var(--apa-text);
+  background-color: var(--apa-button);
+  border: 1px solid var(--apa-border);
+  box-shadow: none;
+}
+body #art-page .canvas-panel-header #animation-panels-toggle[hidden] { display: none; }
+body #large-canvas-warning {
+  width: min(520px, calc(100vw - 64px));
+  padding: 28px;
+  border: 1px solid var(--apa-border);
+  border-radius: var(--apa-radius);
+  background: var(--apa-secondary);
+  color: var(--apa-text);
+  font-family: var(--apa-font);
+  line-height: 1.6;
+  box-shadow: var(--apa-shadow);
+}
+body #large-canvas-warning::backdrop { background: #0009; }
+body #large-canvas-warning .row { display: flex; flex-wrap: wrap; gap: 12px; }
+body #large-canvas-warning button { padding: 10px 16px; }
+
+/* The bridge injects and live-updates host tokens. Never write host variables:
+   override only APA aliases, leaving the saved custom palette untouched. */
+:root[data-apa-appearance="astra"] {
+  --apa-surface: var(--surface-standalone, var(--color-surface, #141417)) !important;
+  --apa-secondary: var(--surface-content, var(--color-surface-raised, #1f1f23)) !important;
+  --apa-control: var(--field-fill, rgba(128, 128, 128, 0.12)) !important;
+  --apa-button: var(--field-fill, rgba(128, 128, 128, 0.12)) !important;
+  --apa-border: var(--color-border, rgba(128, 128, 128, 0.2)) !important;
+  --apa-text: var(--color-text, #eeeeef) !important;
+  --apa-muted: var(--color-text-muted, #a0a0a8) !important;
+  --apa-accent: var(--color-accent, #b4a0ff) !important;
+  --apa-control-color: var(--color-slider-fill, var(--color-accent, #b4a0ff)) !important;
+  --apa-toggle-color: var(--color-toggle-on, var(--color-accent, #b4a0ff)) !important;
+  --apa-radius: var(--radius-section, var(--radius-md, 22px)) !important;
+  --apa-shadow: var(--edge-surface, var(--shadow-sm, none)) !important;
+  --apa-font: var(--font-sans, "Segoe UI", sans-serif) !important;
+}
+:root[data-apa-appearance="astra"] body {
+  color-scheme: light dark;
+  scrollbar-color: var(--apa-muted) transparent;
+}
+:root[data-apa-appearance="astra"][data-theme="light"] body { color-scheme: light; }
+:root[data-apa-appearance="astra"][data-theme="dark"] body { color-scheme: dark; }
+:root[data-apa-appearance="astra"] body :is(.panel, #gallery-page, #top-menu, .settings-welcome) {
+  backdrop-filter: var(--surface-frost, none);
+  -webkit-backdrop-filter: var(--surface-frost, none);
+}
+:root[data-apa-appearance="astra"] body #top-menu { background: var(--clay-fill-bar, var(--apa-surface)); }
+:root[data-apa-appearance="astra"] body button:where(:not(#used-colors button):not(.deformation-handle)) {
+  border-radius: var(--radius-control, 14px);
+}
+:root[data-apa-appearance="astra"] body button:where(:not(#used-colors button)):not(:disabled):hover {
+  background-color: var(--field-fill-hover, var(--apa-secondary));
+  border-color: var(--apa-border);
+}
+:root[data-apa-appearance="astra"] body :is(#tools button.selected, #animation-format-options button.active, #animation-frame-list button.active) {
+  background-color: var(--color-accent-soft, var(--apa-secondary));
+}
+:root[data-apa-appearance="astra"] body :is(#save-project, #astra2d-import, #astra2d-play) {
+  background-color: var(--apa-secondary);
+  color: var(--apa-text);
+  border-color: var(--apa-border);
+}
+:root[data-apa-appearance="astra"] body :is(select, input:not([type="range"]):not([type="checkbox"]):not([type="color"])) {
+  border-radius: var(--radius-control, 14px);
+}
+:root[data-apa-appearance="astra"] body #animation-frame-list .frame-more {
+  background-color: var(--apa-secondary);
+  color: var(--apa-text);
+}
+:root[data-apa-appearance="astra"] body input[type="range"] {
+  background: linear-gradient(to right, var(--apa-control-color) var(--range-progress, 0%), var(--color-toggle-off, #8885) var(--range-progress, 0%));
+}
+:root[data-apa-appearance="astra"] body #settings-content input[role="switch"]:not(:checked) {
+  background: var(--color-toggle-off, #8885);
+}
+body #settings-content :is(select, button):disabled { opacity: 0.35; cursor: default; }
+
+/* Settings hierarchy follows Astra: a quiet rail, spacious cards and rows.
+   Scoped to settings so editor geometry and canvas previews stay unchanged. */
+body #settings-page {
+  grid-template-columns: 240px minmax(0, 900px);
+  justify-content: center;
+  gap: 32px;
+  padding: 20px 24px 0;
+  box-sizing: border-box;
+}
+body #settings-nav { padding: 12px; border-radius: 26px; margin-top: 12px; }
+body #settings-nav button { padding: 13px 16px; border-radius: 99px; font-size: 16px; }
+body #settings-nav button[aria-current="location"] {
+  box-shadow: none;
+  background: var(--apa-control);
+  border-color: var(--apa-border);
+}
+body #settings-content { gap: 28px; padding: 8px 8px 48px; }
+body #settings-content > [data-settings-section] {
+  max-width: 900px;
+  padding: 30px;
+  box-sizing: border-box;
+  border-radius: var(--apa-radius);
+  font-size: 16px;
+  line-height: 1.5;
+}
+body .settings-page-heading { padding: 0 2px 4px; }
+body .settings-page-heading h1 { margin: 0; font-size: 32px; line-height: 1.25; }
+body .settings-page-heading p { margin: 8px 0 0; color: var(--apa-muted); font-size: 15px; }
+body #settings-content h2 { margin: 0 0 24px; font-size: 23px; }
+body #settings-content p { margin: 8px 0 20px; }
+body #settings-content .settings-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 0 24px;
+}
+body #settings-content .settings-mode-row label { font-weight: 600; }
+body #settings-content .settings-mode-row p { margin: 4px 0 0; font-size: 14px; }
+body #settings-content .settings-mode-row select { width: auto; min-width: 180px; border-radius: 99px; padding: 10px 16px; }
+body #settings-content #appearance-mode[hidden] { display: none; }
+body #settings-content .settings-mode-segments { display: flex; flex-shrink: 0; gap: 4px; padding: 4px; border-radius: 99px; background: var(--apa-control); }
+body #settings-content .settings-mode-segments button { margin: 0; padding: 9px 16px; border: 1px solid transparent; border-radius: 99px; background: transparent; white-space: nowrap; }
+body #settings-content .settings-mode-segments button[aria-pressed="true"] { background: var(--apa-secondary); border-color: var(--apa-border); box-shadow: var(--apa-shadow); }
+/* Files menu save must retain readable ink, including its inactive Art action
+   shown alongside animation commands. Do not use on-accent ink on field fills. */
+:root[data-apa-appearance="astra"] body #files-menu-choices #save-project { background-color: var(--apa-control); color: var(--apa-text); }
+:root[data-apa-appearance="astra"] body #files-menu-choices #save-project:disabled { opacity: 0.55; }
+body #settings-content .settings-group {
+  min-width: 0;
+  margin: 8px 0 28px;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--apa-border);
+}
+body #settings-content .settings-group legend { padding: 0 16px 0 0; font-size: 18px; font-weight: 600; }
+body #settings-content .settings-color-row {
+  margin: 0;
+  padding: 16px 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--apa-border);
+}
+body #settings-content .settings-color-row input { width: 38px; height: 38px; padding: 4px; border-radius: 50%; flex-shrink: 0; }
+body #settings-content input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+body #settings-content input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+body #settings-content input[type="color"]::-moz-color-swatch { border: 0; border-radius: 50%; }
+body #settings-content .settings-range-row {
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 170px) 64px;
+  margin: 0;
+  padding: 20px 0;
+}
+body #settings-content .settings-toggle-row { padding: 20px 0; border-top: 0; }
+body #settings-content .settings-toggle-row small { display: block; margin-top: 4px; color: var(--apa-muted); font-size: 14px; opacity: 0.72; }
+body #settings-content .settings-font-preview { padding: 24px; margin-top: 24px; border-radius: 16px; background: var(--apa-control); }
+body #settings-content .row { flex-wrap: wrap; gap: 8px; }
+body #settings-content button { padding: 10px 16px; }
+body #settings-content .settings-inheritance-note { display: none; padding: 16px 20px; border-radius: 16px; background: var(--apa-control); font-size: 14px; }
+:root[data-apa-appearance="astra"] body #settings-content .settings-inheritance-note { display: block; }
+@media (max-width: 1000px) {
+  body #settings-page { grid-template-columns: 190px minmax(0, 1fr); gap: 16px; padding: 12px 8px 0; }
+  body #settings-content > [data-settings-section] { padding: 24px; }
+  body #settings-content .settings-range-row { grid-template-columns: minmax(0, 1fr) 64px; gap: 8px; }
+  body #settings-content .settings-range-row label { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  body #settings-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  body #settings-nav { margin: 0; padding: 6px; }
+  body #settings-nav button { flex-shrink: 0; padding: 9px 12px; font-size: 14px; }
+  body #settings-content { gap: 20px; }
+  body #settings-content > [data-settings-section] { padding: 20px; }
+  body #settings-content .settings-mode-row { align-items: stretch; flex-direction: column; gap: 12px; }
+  body #settings-content .settings-mode-row select { width: 100%; }
 }

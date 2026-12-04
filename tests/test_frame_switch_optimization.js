@@ -1,0 +1,11 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const source = fs.readFileSync(path.join(__dirname, "../ui/animation-panels.js"), "utf8");
+assert.match(source, /restoreSnapshot\(frames\[index\], true\)/);
+assert.match(source, /openFrame\(\(chosenFrame \+ 1\) % frames\.length, true\)/);
+assert.match(source, /const diagnostic = !fromPlayback/);
+assert.match(source, /Card count\/layout is unchanged/);
+assert.match(source, /cards\[previous\]\.firstElementChild/);
+assert.doesNotMatch(source, /function openFrame\(index\)[\s\S]{0,500}renderFrames\(\);\s*\}/);
+console.log("PASS: frame switching reuses existing canvases and updates affected cards only");

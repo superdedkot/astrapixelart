@@ -23,7 +23,10 @@ const scope = {
       if (enabled) classes.add(name); else classes.delete(name);
     } } }
   },
-  workspace: { querySelector: () => ({ appendChild() {} }) },
+  workspace: { querySelector: selector => {
+    assert.equal(selector, ".canvas-panel-header");
+    return { appendChild() {} };
+  } },
   tabAnimation: { classList: { contains: () => active } },
   requestAnimationFrame: callback => callback(),
   window: { dispatchEvent() { resizes++; } },

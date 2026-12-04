@@ -133,6 +133,33 @@ class AstraLibraryTests(unittest.TestCase):
         self.assertEqual(base64.b64decode(result["dataUrl"].split(",")[1]), direct)
         self.assertIn("Локальный PNG", result["source"])
 
+    def test_legacy_overlay_missing_from_builtin_index(self):
+        folder = self.builtin_fixture()
+        reference = next(p for p in self.data["animsets"] if p["id"] == "reference")
+        reference["overlay"] = {"frame": 64}
+        reference["overlay_clips"] = [{"name": "weather_sun", "file":
+            "builtin:nayu-2d-anims/weather_sun_loop.png", "fps_milli": 5000}]
+        (folder / "clips/weather_sun_loop.png").write_bytes(self.png)
+        manifest = folder / "animpack.toml"
+        manifest.write_text('[animpack]\nkind="pixel"\n[overlay]\nframe=64\n'
+                            '[[overlay_clips]]\nname="weather_sun"\n'
+                            'file="clips/weather_sun_loop.png"\n', encoding="utf-8")
+        self.write_index()
+        before = {p: p.read_bytes() for p in self.directory.rglob("*") if p.is_file()}
+        result = preview_clip("copy", "reference|overlay_clips|0", self.directory, pack_id="reference")
+        self.assertTrue(result["available"])
+        self.assertEqual(result["fps"], 5)
+        self.assertEqual(base64.b64decode(result["dataUrl"].split(",")[1]), self.png)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.directory.rglob("*") if p.is_file()})
+        for content in [
+            '[animpack]\nkind="pixel"\n[overlay]\nframe=128\n[[overlay_clips]]\nname="weather_sun"\nfile="clips/weather_sun_loop.png"',
+            '[animpack]\nkind="pixel"\n[[overlay_clips]]\nname="different"\nfile="clips/weather_sun_loop.png"',
+            '[animpack]\nkind="pixel"\n[[overlay_clips]]\nname="weather_sun"\nfile="../weather_sun_loop.png"',
+        ]:
+            manifest.write_text(content, encoding="utf-8")
+            self.assertFalse(preview_clip("copy", "reference|overlay_clips|0", self.directory,
+                                          pack_id="reference")["available"])
+
     def test_missing_and_unsupported_index(self):
         self.data["schema"] = 99
         self.write_index()

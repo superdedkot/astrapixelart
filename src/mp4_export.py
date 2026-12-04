@@ -10,8 +10,8 @@ from pathlib import Path
 
 
 PNG_PREFIX = "data:image/png;base64,"
-MAX_FRAMES = 300
-MAX_ENCODED = 25_000_000
+MAX_FRAMES = 1200
+MAX_ENCODED = 1_500_000_000
 
 
 def save_mp4_file(params):
@@ -23,7 +23,7 @@ def save_mp4_file(params):
     frames = params.get("frames")
     fps = params.get("fps")
     if not isinstance(frames, list) or not 1 <= len(frames) <= MAX_FRAMES:
-        raise ValueError("Для MP4 нужно от 1 до 300 кадров.")
+        raise ValueError("Для MP4 нужно от 1 до 1200 кадров.")
     if type(fps) not in (int, float) or not 1 <= fps <= 60:
         raise ValueError("FPS должен быть от 1 до 60.")
 
@@ -45,8 +45,8 @@ def save_mp4_file(params):
                 raise ValueError("Не PNG")
             with Image.open(BytesIO(raw)) as source:
                 if source.format != "PNG" or not (
-                    1 <= source.width <= 512 and
-                    1 <= source.height <= 512
+                    1 <= source.width <= 4096 and
+                    1 <= source.height <= 4096
                 ):
                     raise ValueError("Неверный формат или размер")
                 rgba = source.convert("RGBA")

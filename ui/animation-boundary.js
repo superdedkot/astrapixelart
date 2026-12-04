@@ -14,7 +14,16 @@
   function captureEditor() {
     stopDrawing();
     return {
-      snapshot: takeSnapshot(),
+      // The inactive editor does not mutate its canvases. Transfer ownership
+      // between workspaces instead of cloning every 3×3 layer twice per tab switch.
+      snapshot: {
+        size: canvas.width,
+        selectedIndex: selectedIndex(),
+        nextLayerNumber,
+        usedColors: [...usedColors],
+        selectionMask,
+        layers: layers.map((layer) => ({ ...layer }))
+      },
       undo: [...undoHistory],
       redo: [...redoHistory],
       color: selectedColor,
@@ -29,7 +38,7 @@
     saveTimer = null;
     selectionMove = null;
 
-    restoreSnapshot(state.snapshot);
+    restoreSnapshot(state.snapshot, true);
     undoHistory.splice(0, undoHistory.length, ...state.undo);
     redoHistory.splice(0, redoHistory.length, ...state.redo);
     setSelectedColor(state.color);
@@ -52,7 +61,9 @@
     layers.push(selectedLayer);
     overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
     chooseTool("pen");
-    redraw();
+    // The first animation draft is empty: clear the Art preview without
+    // compositing a 3×3 transparent layer over the full visible canvas.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     renderLayers();
     updateHistoryButtons();
     projectNameElement.textContent = "Анимация: черновик";

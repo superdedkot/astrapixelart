@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 MAX_INDEX_BYTES = 16 * 1024 * 1024
-MAX_IMAGE_BYTES = 20 * 1024 * 1024
+MAX_IMAGE_BYTES = 100 * 1024 * 1024
 
 
 def companion_directory():
@@ -114,7 +114,11 @@ def find_builtin_copy(directory, data, pack, group, clip, settings):
     original_clip = next((item for item in original.get(group, [])
                           if item.get("name") == clip.get("name") and
                           Path(item.get("file", "")).name == filename), None)
-    if original_clip is None:
+    # Astra 0.2.8 may omit legacy weather overlays from its builtin index,
+    # while user packages retain explicit builtin references. A matching local
+    # manifest below is sufficient for these overlays, not arbitrary clips.
+    legacy_overlay = group == "overlay_clips" and reference.startswith("builtin:")
+    if original_clip is None and not legacy_overlay:
         return None
     root = Path(directory) / "pack"
     # Active materializations outrank archived/deleted copies. Bound discovery to
@@ -182,7 +186,7 @@ def preview_clip(character_id, clip_key, directory=None, pack_id=None):
     if asset is None:
         return {"available": False, "message": "Изображение встроено в Astra или отсутствует на диске. Выберите выше пакет с локальной копией PNG: копия профиля может всё ещё ссылаться на встроенный пакет. Воспроизведение и копирование доступны после загрузки изображения."}
     if asset.stat().st_size > MAX_IMAGE_BYTES:
-        raise ValueError("PNG больше 20 МБ.")
+        raise ValueError("PNG больше 100 МБ.")
     content = asset.read_bytes()
     if len(content) > MAX_IMAGE_BYTES or not content.startswith(b"\x89PNG\r\n\x1a\n"):
         raise ValueError("Неподходящий PNG.")

@@ -22,6 +22,11 @@ async function main() {
   const status = { textContent: "" };
   const layer = { visible: true, opacity: 50, canvas: { width: 12, height: 12 } };
   const context = {
+    window: {async largeUiUpload(method, params) {
+      calls.push({method, params});
+      if (backendError) throw new Error("test error");
+      return {path: "test-export", frames: 1};
+    }},
     tabAnimation: { classList: { contains: () => active } },
     filesChoices: { appendChild: button => buttons.push(button) },
     MutationObserver: class {
@@ -48,6 +53,7 @@ async function main() {
     pausePlayback() {},
     initializeFrames() {},
     captureFrame() {},
+    frameLayerCanvas(layer) { return layer.canvas; },
     status,
     astra: {
       async callBackend(method, params) {

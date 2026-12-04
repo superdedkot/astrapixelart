@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Astra Pixel Art</title>
+  <title>Nya Studio Art</title>
   <script src="http://astra-plugin.localhost/bridge/astra-bridge.js"></script>
   <style>
     :root { color-scheme: normal; }
@@ -406,6 +406,16 @@
       overflow-wrap: anywhere;
     }
 
+    #history-cache-status {
+      margin: 2px 0 0;
+      text-align: left;
+      font-size: 13px;
+      color: #32824b;
+    }
+    #history-cache-status[data-state="working"] { color: #83611b; }
+    #history-cache-status[data-state="error"] { color: #b43939; }
+    #history-cache-status[hidden] { display: none; }
+
     @media (max-width: 900px) {
       .workspace {
         grid-template-columns: 220px minmax(0, 1fr) 220px;
@@ -418,7 +428,7 @@
   </style>
 </head>
 <body>
-  <nav id="top-menu" aria-label="Разделы Astra Pixel Art">
+  <nav id="top-menu" aria-label="Разделы Nya Studio Art">
     <button id="tab-art" type="button" class="active">Art</button>
     <button id="tab-animation" type="button">Анимация</button>
     <button id="tab-gallery" type="button">Галерея</button>
@@ -447,6 +457,9 @@
             <option value="128">128×128</option>
             <option value="256">256×256</option>
             <option value="512">512×512</option>
+            <option value="1024">1024×1024</option>
+            <option value="2048">2048×2048 · бета</option>
+            <option value="4096">4096×4096 · бета</option>
           </select>
         </div>
 
@@ -489,7 +502,7 @@
 
         <label for="brush-size">Толщина пера:</label>
         <div class="row">
-          <input id="brush-size" type="range" min="1" max="50" value="1">
+          <input id="brush-size" type="range" min="1" max="1000" value="1">
           <span id="brush-value">1 пикс.</span>
         </div>
 
@@ -502,7 +515,19 @@
       </section>
 
       <section class="panel canvas-panel">
+        <header class="canvas-panel-header">
         <h2>Холст</h2>
+        <div id="drawing-mode-switch" role="group" aria-label="Режим рисования">
+          <button type="button" data-drawing-mode="pixel" aria-pressed="true">Пиксель-арт</button>
+          <button type="button" data-drawing-mode="art" aria-pressed="false">Арт · скоро</button>
+        </div>
+        </header>
+        <section id="art-coming-soon" hidden>
+          <h2>Арт-режим — скоро</h2>
+          <p>Скоро здесь появятся новые кисти и инструменты. Ждите!</p>
+          <p class="hint">Это тестовый переключатель. Ваш рисунок или анимация остаются на месте.</p>
+          <button id="return-to-pixel" type="button">Вернуться в пиксель-арт</button>
+        </section>
 
         <div id="viewport" tabindex="0"
              aria-label="Холст; стрелки двигают видимую область">
@@ -515,6 +540,7 @@
         </div>
 
         <p id="status" aria-live="polite"></p>
+        <p id="history-cache-status" role="status" aria-live="polite" hidden></p>
         <p class="hint" style="margin:2px 0 0;text-align:left">Проекты сохраняются автоматически. PNG — отдельный файл.</p>
       </section>
 
@@ -654,19 +680,38 @@
        <button type="button" data-settings-target="settings-windows">▣ Визуал</button>
       <button type="button" data-settings-target="settings-fonts">Аа Шрифты</button>
       <button type="button" data-settings-target="settings-export">↗ Экспорт</button>
+       <button type="button" data-settings-target="settings-diagnostics">▤ Диагностика</button>
     </nav>
     <div id="settings-content">
+    <header class="settings-page-heading"><h1>Настройки Nya Studio Art</h1><p>Оформление и параметры рисовалки</p></header>
     <div id="settings-meow" class="settings-welcome" data-settings-section>
       <h2>Привет от автора</h2>
       <p>Доброго времени суток! Я кот. И я художник.</p>
       <p>Этот плагин — мой подарок другим художникам. Я постарался собрать в нём инструменты, которые сам хотел бы иметь под рукой: рисование пиксель-арта, создание анимаций для 2D-моделей Astra и анимированных стикеров.</p>
-      <p>Плагин ещё развивается. Новости об обновлениях буду публиковать в <a href="https://t.me/super_ded_kot" target="_blank" rel="noopener noreferrer">моём Telegram-канале</a> — если APA вам зайдёт, буду рад вас там видеть.</p>
-      <p class="settings-version">Astra Pixel Art 0.3.2 beta</p>
-      <p>Пользуйтесь APA с удовольствием!<br>Ваш Доктор Кот 🐱</p>
+      <p>Плагин ещё развивается. Новости об обновлениях буду публиковать в <a href="https://t.me/super_ded_kot" target="_blank" rel="noopener noreferrer">моём Telegram-канале</a> — если Nya Studio Art вам зайдёт, буду рад вас там видеть.</p>
+      <p class="settings-version">Nya Studio Art 0.4.0.149 Pre-Alpha</p>
+      <p>Пользуйтесь Nya Studio Art с удовольствием!<br>Ваш Доктор Кот 🐱</p>
     </div>
     <section id="settings-windows" class="panel settings-card" data-settings-section>
-       <h2>Визуал</h2>
-      <p>Изменения применяются сразу ко всем панелям плагина, но не к рисункам.</p>
+       <h2>Внешний вид</h2>
+       <p>Настройте панели под себя или доверьте оформление Astra. Рисунки останутся без изменений.</p>
+       <div class="settings-mode-row">
+       <div>
+       <label for="appearance-mode">Оформление интерфейса</label>
+        <p class="hint">Тема Astra или ваша палитра Nya Studio Art</p>
+       </div>
+       <select id="appearance-mode" hidden aria-hidden="true" tabindex="-1">
+         <option value="astra">Как в Astra</option>
+         <option value="custom">Свой</option>
+       </select>
+       <div class="settings-mode-segments" role="group" aria-label="Оформление интерфейса">
+         <button type="button" data-appearance-mode="astra" aria-pressed="true">Как в Astra</button>
+         <button type="button" data-appearance-mode="custom" aria-pressed="false">Свой</button>
+       </div>
+       </div>
+       <p class="settings-inheritance-note">Сейчас оформлением управляет Astra. Чтобы изменить параметры ниже, выберите «Свой» — ваши прежние настройки сохранены.</p>
+       <fieldset class="settings-group">
+       <legend>Панели и цвет</legend>
       <div class="settings-range-row">
       <label for="appearance-opacity">Непрозрачность панелей</label>
       <input id="appearance-opacity" type="range" min="10" max="100" step="1">
@@ -674,7 +719,7 @@
       </div>
        <label class="settings-color-row" for="appearance-panelColor">Цвет панелей <input id="appearance-panelColor" type="color" value="#411622"></label>
        <label class="settings-color-row" for="appearance-secondaryColor">Цвет дополнительных панелей <input id="appearance-secondaryColor" type="color" value="#2c2c30"></label>
-       <p class="hint">Карточки галереи, активные пункты меню и поля выбора.</p>
+        <p class="hint">Дополнительный цвет используется в карточках галереи, активных пунктах меню и полях выбора.</p>
        <label class="settings-color-row" for="appearance-buttonColor">Цвет кнопок Art и анимации <input id="appearance-buttonColor" type="color" value="#ffffff"></label>
        <div class="settings-range-row">
          <label for="appearance-buttonOpacity">Непрозрачность фона кнопок</label>
@@ -683,30 +728,35 @@
        </div>
        <label class="settings-color-row" for="appearance-controlColor">Цвет ползунков <input id="appearance-controlColor" type="color" value="#ff7775"></label>
        <label class="settings-color-row" for="appearance-toggleColor">Цвет галочек и переключателей <input id="appearance-toggleColor" type="color" value="#cf1c29"></label>
+       </fieldset>
+       <fieldset class="settings-group">
+       <legend>Форма и материал</legend>
       <div class="settings-range-row">
       <label for="appearance-radius">Скругление</label>
       <input id="appearance-radius" type="range" min="0" max="36" step="1">
       <output id="appearance-radius-value" for="appearance-radius"></output>
       </div>
-      <label class="settings-toggle-row">Эффект стекла <input id="appearance-glass" type="checkbox" role="switch"></label>
+       <label class="settings-toggle-row"><span>Стекло<small>Размытие фона под панелями рисовалки</small></span><input id="appearance-glass" type="checkbox" role="switch"></label>
       <div class="settings-range-row">
       <label for="appearance-blur">Интенсивность размытия</label>
       <input id="appearance-blur" type="range" min="0" max="24" step="1">
       <output id="appearance-blur-value" for="appearance-blur"></output>
       </div>
       <p class="hint">Стекло размывает фон внутри области плагина. Фон за пределами встроенного окна Astra может не размываться.</p>
+       </fieldset>
       <button id="appearance-reset-windows" type="button">Сбросить настройки окон</button>
     </section>
     <section id="settings-fonts" class="panel settings-card" data-settings-section>
       <h2>Шрифты</h2>
+      <p>Шрифт и цвет надписей в интерфейсе. В режиме «Как в Astra» они наследуются автоматически.</p>
       <label for="appearance-font">Шрифт интерфейса</label>
       <select id="appearance-font">
-        <option value="pixel">Пиксельный — Tiny5 (по умолчанию, с кириллицей)</option>
-        <option value="regular">Обычный — Segoe UI</option>
+        <option value="regular">Обычный — Segoe UI (по умолчанию)</option>
+        <option value="pixel">Пиксельный — Tiny5 (с кириллицей)</option>
         <option value="hand">От руки — Caveat</option>
       </select>
-      <label for="appearance-color">Цвет текста интерфейса</label>
-      <input id="appearance-color" type="color" value="#f3e9eb">
+      <label class="settings-color-row" for="appearance-color">Цвет текста интерфейса
+      <input id="appearance-color" type="color" value="#f3e9eb"></label>
       <p class="settings-font-preview">Мяу! Рисуем пиксели и оживляем кадры.<br>АБВ абв • ABC abc • 0123456789</p>
       <button id="appearance-reset-fonts" type="button">Сбросить шрифт и цвет</button>
     </section>
@@ -739,11 +789,31 @@
         </div>
       </div>
     </section>
+    <section id="settings-diagnostics" class="panel settings-card" data-settings-section>
+      <h2>Диагностика</h2>
+      <p class="hint">Записываются операции Art (поворот, выделение, перо/ластик, заливка, перенос, деформация, импорт, Undo/Redo, автосохранение и PNG), ручное переключение кадров и сохранение/экспорт анимации. Воспроизведение кадров не журналируется на каждом тике. В журнал Astra уходят только тип, этап и время, без пикселей и содержимого проекта. После повторного открытия незавершённый этап помечается как прерванный; это не доказывает причину закрытия.</p>
+      <p class="hint">Тест моста для открытого проекта 2K/4K отправляет в Python только искусственные данные. Чтение холста в диагностике отключено.</p>
+      <button id="pixel-probe-run" type="button">Проверить передачу тестовых данных</button>
+      <p id="pixel-probe-status" role="status"></p>
+      <pre id="diagnostics-report" style="white-space:pre-wrap;text-align:left;overflow-wrap:anywhere"></pre>
+    </section>
     <p id="appearance-status" role="status" aria-live="polite"></p>
     </div>
   </section>
 
+  <dialog id="large-canvas-warning" aria-labelledby="large-canvas-title" aria-describedby="large-canvas-description">
+    <h2 id="large-canvas-title">2K и 4K — бета-тест</h2>
+    <p id="large-canvas-description">Эти размеры пока экспериментальные. Возможны лаги, длительные зависания и высокий расход памяти, особенно при работе со слоями и анимацией. Перед продолжением сохраните важную работу и отдельную копию PNG.</p>
+    <p id="large-canvas-choice"></p>
+    <div class="row">
+      <button id="large-canvas-cancel" type="button" autofocus>Отмена</button>
+      <button id="large-canvas-continue" type="button">Понимаю, продолжить</button>
+    </div>
+  </dialog>
+  <script src="./editor-experiments.js"></script>
   <script src="./main.js"></script>
+  <script src="./diagnostics.js"></script>
+  <script src="./pixel-probe.js"></script>
   <script src="./menu.js"></script>
   <script src="./astra-library.js"></script>
   <script src="./layout.js"></script>
@@ -753,6 +823,9 @@
   <script src="./layers-layout.js"></script>
   <script src="./tools-layout.js"></script>
   <script src="./deformation.js"></script>
+  <script src="./frame-cache-client.js"></script>
+<script src="./history-cache-client.js"></script>
+  <script src="./large-ui-upload.js"></script>
   <script src="./animation-panels.js"></script>
   <script src="./animation-boundary.js"></script>
   <script src="./animation-gallery.js"></script>

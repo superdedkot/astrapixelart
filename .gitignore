@@ -14,3 +14,4 @@ frontend/node_modules/
 ui/app.js
 ui/App.js
 .astra-venv.json
+.release-tools/

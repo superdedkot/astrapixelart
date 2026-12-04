@@ -8,8 +8,8 @@ from PIL import Image
 
 
 PNG_PREFIX = "data:image/png;base64,"
-MAX_FRAMES = 300
-MAX_TOTAL_ENCODED = 25_000_000
+MAX_FRAMES = 1200
+MAX_TOTAL_ENCODED = 1_500_000_000
 
 
 def save_gif_file(params):
@@ -17,7 +17,7 @@ def save_gif_file(params):
     fps = params.get("fps")
 
     if not isinstance(frames, list) or not 1 <= len(frames) <= MAX_FRAMES:
-        raise ValueError("Для GIF нужно от 1 до 300 кадров.")
+        raise ValueError("Для GIF нужно от 1 до 1200 кадров.")
     if type(fps) not in (int, float) or not 1 <= fps <= 60:
         raise ValueError("FPS должен быть от 1 до 60.")
     if sum(len(frame) for frame in frames if isinstance(frame, str)) > MAX_TOTAL_ENCODED:
@@ -37,9 +37,9 @@ def save_gif_file(params):
                 if source.format != "PNG":
                     raise ValueError("Не PNG")
                 if source.width < 1 or source.height < 1 or (
-                    source.width > 512 or source.height > 512
+                    source.width > 4096 or source.height > 4096
                 ):
-                    raise ValueError("Размер кадра должен быть не больше 512×512.")
+                    raise ValueError("Размер кадра должен быть от 1×1 до 4096×4096.")
                 rgba = source.convert("RGBA")
         except (ValueError, binascii.Error, OSError) as error:
             raise ValueError(f"Не удалось прочитать кадр {number}.") from error

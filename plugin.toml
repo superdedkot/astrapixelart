@@ -1,9 +1,9 @@
 [plugin]
 min_astra_version = "0.2.6"
 id = "astrapixelart"
-name = "APA — Pixel Art for Astra"
-version = "0.3.3"
-description = "Create without limits: paint pixels, bring emotions to life, and even redraw Astra! Layers, animation frames, and sticker exports in one place."
+name = "Nya Studio Art"
+version = "0.4.0"
+description = "A simple, no-fuss drawing app right at your fingertips. Draw pixel art or regular artwork, redraw Astra's 2D avatars and create new animations. Make stickers and animate them, with export options for Telegram, Discord and VK. All without leaving Astra. The new Art mode with additional brushes is still in development."
 author = "Доктор Кот (superdedkot)"
 license = "MIT"
 
