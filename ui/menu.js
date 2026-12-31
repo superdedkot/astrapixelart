@@ -27,6 +27,7 @@
   let projects = [];
   let currentPage = 0;
   let renderVersion = 0;
+  let openVersion = 0;
   let currentSection = "art";
 
   function showSection(name) {
@@ -60,50 +61,11 @@
   }
 
   async function drawThumbnail(id, preview, version) {
-    const result = await astra.callBackend("load_project", { id });
-    const project = result.project;
-
-    if (!project || !Array.isArray(project.layers)) {
-      throw new Error("Проект повреждён.");
-    }
-
-    const images = await Promise.all(
-      project.layers.map((layer) => decodeImage(layer.data))
-    );
-
-    if (version !== renderVersion || currentSection !== "gallery") {
-      return;
-    }
-
-    const context = preview.getContext("2d");
-    context.clearRect(0, 0, preview.width, preview.height);
-    context.imageSmoothingEnabled = false;
-
-    // Слои хранятся сверху вниз. Рисуем снизу вверх.
-    for (let i = project.layers.length - 1; i >= 0; i--) {
-      const layer = project.layers[i];
-      if (layer.visible === false) continue;
-
-      const opacity = Number(layer.opacity);
-      context.globalAlpha = Number.isFinite(opacity)
-        ? Math.max(0, Math.min(100, opacity)) / 100
-        : 1;
-
-      const image = images[i];
-      const size = Number(project.size);
-      if (image.width === size * 3 && image.height === size * 3) {
-        context.drawImage(
-          image, size, size, size, size,
-          0, 0, preview.width, preview.height
-        );
-      } else {
-        context.drawImage(
-          image, 0, 0, preview.width, preview.height
-        );
-      }
-    }
-
-    context.globalAlpha = 1;
+    const result = await astra.callBackend('gallery_thumbnail', { id });
+    if (version !== renderVersion || currentSection !== 'gallery') return;
+    const image = await decodeImage(result.dataUrl);
+    if (version !== renderVersion || currentSection !== 'gallery') return;
+    preview.getContext('2d').drawImage(image, 0, 0);
   }
 
   async function renderGalleryPage() {
@@ -146,20 +108,25 @@
       title.textContent = item.name;
 
       const size = document.createElement("small");
-      size.textContent = `${item.size}×${item.size}`;
+      size.textContent = `${item.size}×${item.size}` + (item.size > 512 ? " · Бета" : "");
 
       tile.append(preview, title, size);
       tiles.appendChild(tile);
       previews.push({ item, preview });
 
       tile.addEventListener("click", async () => {
+        const reduced = item.size > 512 || item.oversized;
+        if (reduced && !await confirmGalleryCopy(item)) return;
+        if (currentSection !== "gallery" || version !== renderVersion) return;
+        const opening = ++openVersion;
         tile.disabled = true;
         message.textContent = "Сохраняю текущую работу и открываю проект...";
 
         try {
           // Это функции работающего main.js. Он подключён выше menu.js.
           await saveNow();
-          await openProject(item.id);
+          const current = () => currentSection === "gallery" && version === renderVersion && opening === openVersion;
+          if (!current() || !await openProject(item.id, reduced, current)) return;
           showSection("art");
         } catch (error) {
           message.textContent =
@@ -205,9 +172,10 @@
     message.textContent = "Загружаю список проектов...";
 
     try {
-      // Сохраняем даже последние изменения, не дожидаясь автосохранения.
-      await saveNow();
+      await artStartup;
+      if (currentSection !== "gallery") return;
       const result = await astra.callBackend("list_projects", {});
+      if (currentSection !== "gallery") return;
       projects = Array.isArray(result.projects)
         ? result.projects
         : [];

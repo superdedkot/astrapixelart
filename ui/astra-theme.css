@@ -359,6 +359,156 @@ body #appearance-status { max-width: 740px; margin: 12px auto; }
 }
 body #astra2d-page select { max-width: 100%; }
 
+body #astra2d-page { padding: 18px; container-type: inline-size; }
+body .astra-studio-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+body .astra-studio-heading h2 { margin-bottom: 5px; }
+body .astra-studio-heading p { margin: 0; max-width: 720px; }
+body .astra-studio-layout {
+  display: grid;
+  grid-template-columns: clamp(225px, 21%, 290px) minmax(0, 1fr) clamp(320px, 34%, 440px);
+  gap: 12px;
+  min-height: 0;
+}
+body .astra-library-sidebar,
+body .astra-emotions-panel,
+body .astra-inspector {
+  min-width: 0;
+  min-height: 520px;
+  padding: 12px;
+  border: 1px solid var(--apa-border);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, .12);
+}
+body .astra-emotions-panel {
+  align-self: start;
+  min-height: 0;
+  max-height: calc(100vh - 150px);
+  overflow: auto;
+}
+body .astra-section-title,
+body .astra-frame-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+body .astra-section-title > span { color: var(--apa-muted); font-size: 12px; }
+body .astra-profile-list { display: grid; gap: 7px; }
+body .astra-profile-list button {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  text-align: left;
+  line-height: 1.25;
+}
+body .astra-profile-list button.active {
+  border-color: var(--apa-accent);
+  background: rgba(255, 119, 117, .18);
+}
+body .astra-library-note { margin-top: 18px; color: var(--apa-muted); font-size: 11px; line-height: 1.4; }
+body .astra-wide-action { width: 100%; margin-bottom: 7px; }
+body .astra-emotions-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+body .astra-emotions-toolbar > label:last-of-type, body .astra-search { flex-basis: 100%; }
+body .astra-emotions-toolbar > label, body #astra2d-page select { min-width: 0; max-width: 100%; }
+body .astra-studio-layout { overflow-wrap: anywhere; }
+body #astra2d-copy-form { margin: 8px 0 14px; }
+body #astra2d-copy-form input { display: block; width: 100%; margin: 6px 0; }
+body #astra2d-copy-error { display: block; color: var(--apa-control-color); }
+body .astra-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--apa-border);
+  border-radius: 9px;
+  background: var(--apa-secondary);
+}
+body .astra-search input { width: 100%; min-width: 0; border: 0; padding: 7px 0; background: transparent; }
+body .astra-clip-grid {
+  display: block;
+  max-height: none;
+  overflow: auto;
+  padding: 2px;
+}
+body #astra2d-page details.astra-clip-group { margin: 0 0 8px; padding: 0; border: 0; background: none; }
+body .astra-clip-group > summary {
+  padding: 7px 9px;
+  border: 1px solid var(--apa-border);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, .14);
+  cursor: pointer;
+  color: var(--apa-muted);
+  font-size: 12px;
+}
+body .astra-clip-group-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  padding: 6px 0;
+}
+body .astra-clip-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  grid-template-rows: auto auto;
+  column-gap: 7px;
+  min-width: 0;
+  min-height: 75px;
+  padding: 9px;
+  text-align: left;
+}
+body .astra-clip-card.active { border-color: var(--apa-accent); background: rgba(255, 119, 117, .18); }
+body .astra-clip-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body .astra-clip-card { padding: 0; gap: 3px; grid-template-rows: 70px; align-items: center; }
+body .astra-clip-card button:first-child { min-width: 0; text-align: left; height: 100%; }
+body .astra-clip-card strong, body .astra-clip-card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body .astra-clip-card small { color: var(--apa-muted); font-size: 12px; margin-top: 4px; }
+body .astra-clip-favorite { color: #ff9292; font-size: 19px; padding: 6px 0; }
+body .astra-group-size, body .astra-liked-only { display: flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--apa-muted); font-size: 11px; }
+body .astra-group-size select { padding: 5px; }
+body .astra-liked-only { padding: 0 5px; border: 1px solid var(--apa-border); border-radius: 9px; }
+body .astra-replace-box { display: grid; gap: 7px; margin: 12px 0 6px; padding: 10px; border: 1px solid var(--apa-border); border-radius: 12px; background: rgba(0,0,0,.12); }
+body .astra-replace-box small { min-height: 16px; color: var(--apa-muted); line-height: 1.35; }
+body .astra-preview-stage {
+  display: grid;
+  place-items: center;
+  min-height: 245px;
+  border: 1px solid var(--apa-border);
+  border-radius: 12px;
+  background-color: #262329;
+  background-image: conic-gradient(#444 25%, transparent 0 50%, #444 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+body .astra-preview-stage canvas { width: min(100%, 300px); height: auto; image-rendering: pixelated; }
+body .astra-preview-stage span { color: var(--apa-muted); }
+body .astra-preview-controls { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 5px; }
+body .astra-preview-controls #astra2d-import { flex: 1; }
+body #astra2d-preview-message { min-height: 34px; margin: 5px 0; color: var(--apa-muted); font-size: 12px; }
+body .astra-meta { color: var(--apa-muted); font-size: 11px; line-height: 1.4; min-height: 31px; }
+body .astra-frame-strip { display: flex; gap: 6px; overflow-x: auto; padding: 3px 0 10px; }
+body .astra-frame-strip button { flex: 0 0 59px; padding: 4px; font-size: 10px; }
+body .astra-frame-thumb { display: block; width: 48px; height: 48px; image-rendering: pixelated; margin-bottom: 3px; }
+body #astra2d-sheet-toggle { width: 100%; margin-top: 6px; }
+@container (max-width: 880px) {
+  body .astra-studio-layout { grid-template-columns: 220px minmax(0, 1fr); }
+  body .astra-library-sidebar, body .astra-emotions-panel { min-height: 0; }
+  body .astra-clip-grid { max-height: 36vh; }
+  body .astra-inspector { grid-column: 1 / -1; min-height: 0; }
+}
+@container (max-width: 590px) {
+  body .astra-studio-heading { flex-direction: column; }
+  body .astra-studio-layout { grid-template-columns: minmax(0, 1fr); }
+  body .astra-library-sidebar, body .astra-emotions-panel, body .astra-inspector { min-height: 0; }
+}
+
 body #animation-reserve > label {
   display: block;
   margin: 5px 0;
@@ -438,3 +588,90 @@ body #art-page button:where(:not(#used-colors button):not(.deformation-handle)):
 @media (prefers-reduced-motion: reduce) {
   body button { transition: none !important; }
 }
+
+/* The bridge owns the root theme variables. Inherit the custom values again
+   as soon as the user unlinks the body from Astra. */
+html[data-follow-astra] body {
+  color-scheme: dark;
+  --apa-surface: var(--color-widget-bg, var(--color-surface, Canvas));
+  --apa-secondary: var(--color-surface-raised, var(--color-surface, Canvas));
+  --apa-control: var(--color-overlay, var(--color-plate, ButtonFace));
+  --apa-button: var(--apa-control);
+  --apa-border: var(--color-border, ButtonBorder);
+  --apa-text: var(--color-text, CanvasText);
+  --apa-muted: var(--color-text-muted, var(--apa-text));
+  --apa-accent: var(--color-accent, AccentColor);
+  --apa-control-color: var(--color-slider-fill, var(--apa-accent));
+  --apa-toggle-color: var(--color-toggle-on, var(--apa-accent));
+  --apa-font: var(--font-sans, system-ui, sans-serif);
+  --apa-radius: var(--radius-card, var(--radius-lg, 12px));
+  --apa-shadow: var(--shadow-md, none);
+  --apa-frost: var(--blur-surface, none);
+  font-size: var(--font-size-body, 16px);
+  font-weight: var(--font-weight-body, normal);
+  scrollbar-color: var(--color-border-medium, var(--apa-muted)) transparent;
+}
+html[data-follow-astra][data-theme="light"] body { color-scheme: light; }
+html[data-follow-astra][data-material="glass"] body {
+  --apa-surface: var(--clay-fill, var(--color-widget-bg, var(--color-surface, Canvas)));
+  --apa-frost: var(--blur-surface, var(--clay-frost, none));
+}
+html[data-follow-astra][data-fluent="true"] body {
+  --apa-surface: var(--color-fluent-surface, var(--color-widget-bg, Canvas));
+  --apa-frost: none;
+}
+html[data-follow-astra][data-glass="off"] body {
+  --apa-surface: var(--color-surface, Canvas);
+  --apa-frost: none;
+}
+html[data-follow-astra] body :is(#top-menu, .panel, #gallery-page, #settings-page .settings-welcome) {
+  backdrop-filter: var(--apa-frost);
+  -webkit-backdrop-filter: var(--apa-frost);
+}
+html[data-follow-astra] body #top-menu {
+  background: var(--apa-surface);
+  border-color: var(--apa-border);
+  box-shadow: var(--apa-shadow);
+}
+html[data-follow-astra] body :is(button, select, input):not(#used-colors button, .deformation-handle, [type=range], [role=switch]) {
+  border-radius: var(--radius-control, var(--radius-md, 8px));
+  font-size: var(--font-size-ui, 1em);
+  font-weight: var(--font-weight-ui, inherit);
+}
+html[data-follow-astra] body :is(#top-menu button.active, #settings-nav button[aria-current=location], #tools button.selected, #animation-frame-list button.active, #animation-format-options button.active, .astra-clip-card.active, .astra-profile-list button.active, .layer-row.active) {
+  background: var(--color-selected-surface, var(--color-accent-soft, var(--apa-secondary)));
+  border-color: var(--apa-accent);
+  color: var(--apa-text);
+}
+html[data-follow-astra] body button:not(:disabled, #used-colors button, .deformation-handle, .animation-preview-play):hover {
+  background-color: var(--color-overlay-hover, var(--color-surface-hover, var(--apa-secondary)));
+  border-color: var(--color-border-medium, var(--apa-border));
+}
+html[data-follow-astra] body :is(#save-project, #astra2d-import, #astra2d-play) {
+  background-color: var(--apa-accent);
+  color: var(--color-text-on-accent, var(--color-accent-ink, AccentColorText));
+}
+html[data-follow-astra] body :is(#save-project, #astra2d-import, #astra2d-play):hover {
+  background-color: var(--color-accent-hover, var(--apa-accent));
+}
+html[data-follow-astra] body #settings-content input[role=switch]:not(:checked) { background: var(--color-toggle-off, var(--apa-control)); }
+html[data-follow-astra] body #settings-content input[role=switch]::before,
+html[data-follow-astra] body input[type=range]::-webkit-slider-thumb { background: var(--color-knob, ButtonText); }
+html[data-follow-astra] body :is(.astra-library-sidebar, .astra-emotions-panel, .astra-inspector, .astra-replace-box, .astra-clip-group > summary, #astra2d-page details:not(.astra-clip-group)) {
+  background: var(--apa-control);
+  border-radius: var(--apa-radius);
+}
+html[data-follow-astra] body :is(#viewport, #frame-actions, #animation-frame-list .frame-more, #gallery-page .rename-controls, #gallery-page .animation-gallery-tile, #gallery-page .project-tile) {
+  background-color: var(--apa-secondary);
+  color: var(--apa-text);
+  border-color: var(--apa-border);
+}
+html[data-follow-astra] body dialog {
+  background: var(--apa-secondary) !important;
+  color: var(--apa-text) !important;
+  border-color: var(--apa-border) !important;
+  border-radius: var(--radius-floating, var(--apa-radius)) !important;
+}
+html[data-follow-astra] body :is(.astra-clip-favorite, a) { color: var(--color-link, var(--apa-accent)); }
+html[data-follow-astra] body :is(h2,h3) { font-weight: var(--font-weight-heading, bold); }
+html[data-follow-astra] body h2 { font-size: var(--font-size-section, 1.15em); }

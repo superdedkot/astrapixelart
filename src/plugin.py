@@ -1,4 +1,4 @@
-"""Astra Pixel Art."""
+"""Nya Pixel Art."""
 
 import base64
 import binascii
@@ -8,6 +8,7 @@ import re
 import uuid
 from dataclasses import replace
 from pathlib import Path
+import struct
 
 from astra_plugin_sdk import Plugin, ui_call, ui_page
 
@@ -31,8 +32,66 @@ def write_text_atomic(path, text):
     os.replace(temporary, path)
 
 
+def _companion_dir():
+    return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "astra" / "astra" / "config" / "companion"
+
+
+def _read_companion():
+    path = _companion_dir() / "library.json"
+    if not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
+        raise ValueError("Индекс библиотеки Astra не найден или слишком большой.")
+    return path, json.loads(path.read_text(encoding="utf-8"))
+
+
+def _write_companion(path, data):
+    write_text_atomic(path, json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def _png_size(content):
+    if not content.startswith(b"\x89PNG\r\n\x1a\n") or len(content) < 24:
+        raise ValueError("Файл кадра не является PNG.")
+    return struct.unpack_from(">II", content, 16)
+
+
+def _update_pack_toml(pack_dir, group, name, filename, size, fps):
+    """Update the durable TOML source that Astra rereads after a restart."""
+    manifest = pack_dir / "animpack.toml"
+    if not manifest.is_file():
+        raise ValueError("У пользовательского пакета нет animpack.toml.")
+    lines = manifest.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+    marker = f"[[{group}]]"
+    start = next((i for i, line in enumerate(lines) if line.strip() == marker), None)
+    while start is not None:
+        end = next((i for i in range(start + 1, len(lines))
+                    if lines[i].lstrip().startswith("[[")), len(lines))
+        block = lines[start:end]
+        if any(line.split("#", 1)[0].strip() == f'name = "{name}"' for line in block):
+            found = False
+            sheet_found = False
+            for i, line in enumerate(block):
+                stripped = line.lstrip()
+                if stripped.startswith("file ="):
+                    block[i] = f'file = "clips/{filename}"\n'; found = True
+                elif stripped.startswith("fps =") or stripped.startswith("fps  ="):
+                    block[i] = f'fps = {fps:g}\n'
+                elif stripped.startswith("cell =") and sheet_found:
+                    block[i] = f'cell = [{size}, {size}]\n'
+                elif stripped.startswith(f"[{group}.sheet]"):
+                    sheet_found = True
+            if not found:
+                block.append(f'file = "clips/{filename}"\n')
+            if not sheet_found:
+                block.extend([f'\n[{group}.sheet]\n', f'cell = [{size}, {size}]\n'])
+            temporary = manifest.with_suffix('.toml.tmp')
+            temporary.write_text(''.join(lines[:start] + block + lines[end:]), encoding='utf-8')
+            os.replace(temporary, manifest)
+            return
+        start = next((i for i in range(end, len(lines)) if lines[i].strip() == marker), None)
+    raise ValueError(f'Клип «{name}» не найден в animpack.toml.')
+
+
 @ui_page(
-    "main", "Astra Pixel Art", "index.html",
+    "main", "Nya Pixel Art", "index.html",
     icon_svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
              'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
              '<path d="m16 3 5 5L8 21H3v-5L16 3Z"/>'
@@ -110,6 +169,10 @@ class Astrapixelart(Plugin):
         if type(opacity) not in (int, float) or not 0 <= opacity <= 100:
             raise ValueError("Неверная непрозрачность кнопок.")
         settings.update(glass=data["glass"], font=data["font"], color=data["color"], buttonOpacity=round(opacity))
+        if "followAstra" in data:
+            if type(data["followAstra"]) is not bool:
+                raise ValueError("Неверный режим оформления.")
+            settings["followAstra"] = data["followAstra"]
         write_text_atomic(PROJECTS_DIR / "appearance.json", json.dumps(settings, ensure_ascii=False))
         return {"ok": True}
 
@@ -120,8 +183,160 @@ class Astrapixelart(Plugin):
 
     @ui_call
     async def preview_astra_2d(self, **params):
+        import asyncio
         from .astra_library import preview_clip
-        return preview_clip(params.get("characterId"), params.get("clipKey"), pack_id=params.get("packId"))
+        return await asyncio.to_thread(preview_clip, params.get("characterId"), params.get("clipKey"),
+                                       pack_id=params.get("packId"))
+
+    @ui_call
+    async def set_astra_favorite(self, **params):
+        key = params.get("key")
+        if not isinstance(key, str) or not key or len(key) > 512:
+            raise ValueError("Неверный клип.")
+        path = PROJECTS_DIR / "astra-favorites.json"
+        favorites = set()
+        if path.is_file() and path.stat().st_size <= 2_000_000:
+            try:
+                value = json.loads(path.read_text(encoding="utf-8"))
+                favorites = set(value.get("keys", [])) if isinstance(value, dict) else set()
+            except (OSError, ValueError, TypeError):
+                favorites = set()
+        if params.get("favorite") is False:
+            favorites.discard(key)
+        else:
+            favorites.add(key)
+        write_text_atomic(path, json.dumps({"keys": sorted(favorites)}, ensure_ascii=False))
+        return {"favorite": key in favorites, "keys": sorted(favorites)}
+
+    @ui_call
+    async def list_astra_favorites(self, **params):
+        path = PROJECTS_DIR / "astra-favorites.json"
+        if not path.is_file():
+            return {"keys": []}
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            keys = value.get("keys", []) if isinstance(value, dict) else []
+            return {"keys": [key for key in keys if isinstance(key, str) and len(key) <= 512]}
+        except (OSError, ValueError, TypeError):
+            return {"keys": []}
+
+    @ui_call
+    async def clone_astra_character(self, **params):
+        import asyncio
+        from .astra_clone import clone_character
+        return await asyncio.to_thread(clone_character, params.get('characterId'), params.get('name'))
+
+    @ui_call
+    async def activate_astra_character(self, **params):
+        character_id = params.get("characterId")
+        path, data = _read_companion()
+        if not any(item.get("kind") == "pixel" and item.get("id") == character_id
+                   for item in data.get("characters", [])):
+            raise ValueError("2D-персонаж не найден.")
+        data["active_id"] = character_id
+        _write_companion(path, data)
+        return {"ok": True, "activeId": character_id}
+
+    @ui_call
+    async def replace_astra_clip(self, **params):
+        character_id = params.get("characterId")
+        clip_key = params.get("clipKey")
+        animation_id = params.get("animationId")
+        path, data = _read_companion()
+        character = next((item for item in data.get("characters", [])
+                          if item.get("kind") == "pixel" and item.get("id") == character_id), None)
+        if not character or not isinstance(clip_key, str) or not isinstance(animation_id, str):
+            raise ValueError("Не выбран персонаж, клип или анимация.")
+        from .astra_library import character_clips
+        entry = next((item for item in character_clips(data, character)
+                      if f"{item[0]['id']}|{item[1]}|{item[2]}" == clip_key), None)
+        if not entry:
+            raise ValueError("Клип не найден.")
+        saved = PROJECTS_DIR / f"animation-{animation_id}.json"
+        if not saved.is_file() or saved.stat().st_size > MAX_PROJECT_BYTES:
+            raise ValueError("Анимация из галереи не найдена.")
+        animation = json.loads(saved.read_text(encoding="utf-8"))
+        frames = animation.get("frames")
+        size = animation.get("size")
+        if size not in (8, 16, 32, 64, 128, 256, 512) or not isinstance(frames, list) or not 1 <= len(frames) <= 300:
+            raise ValueError("Анимация из галереи повреждена.")
+        from PIL import Image
+        images = []
+        for frame in frames:
+            layers = frame.get("layers") if isinstance(frame, dict) else None
+            if not isinstance(layers, list) or not layers:
+                raise ValueError("Кадр галереи повреждён.")
+            output = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+            for layer in reversed(layers):
+                encoded = layer.get("data", "") if isinstance(layer, dict) else ""
+                if not isinstance(encoded, str) or not encoded.startswith("data:image/png;base64,"):
+                    raise ValueError("Слой галереи повреждён.")
+                try:
+                    image = Image.open(__import__("io").BytesIO(base64.b64decode(encoded.split(",", 1)[1], validate=True))).convert("RGBA")
+                except Exception as error:
+                    raise ValueError("Не удалось прочитать слой галереи.") from error
+                if image.size == (size * 3, size * 3):
+                    image = image.crop((size, size, size * 2, size * 2))
+                if image.size != (size, size):
+                    raise ValueError("Размер слоя галереи не совпадает с кадром.")
+                if layer.get("visible", True):
+                    output.alpha_composite(image, (0, 0))
+            images.append(output)
+        pack_id = character.get("packs", {}).get("base") or character.get("animset")
+        pack = next((item for item in data.get("animsets", []) if item.get("id") == pack_id), None)
+        if not pack or not pack_id or str(pack_id).startswith("builtin:"):
+            raise ValueError("Сначала скопируй персонажа, чтобы менять его анимации.")
+        sheet = Image.new("RGBA", (size * len(images), size), (0, 0, 0, 0))
+        for index, image in enumerate(images):
+            sheet.paste(image, (index * size, 0), image)
+        pack_dir = Path(pack.get("dir") or (_companion_dir() / "pack" / "animpacks" / pack_id))
+        clip = entry[3]
+        filename = Path(clip.get("file", f"clips/{clip.get('name', 'clip')}.png")).name
+        if not filename.lower().endswith(".png"):
+            filename = f"{clip.get('name', 'clip')}.png"
+        target = pack_dir / "clips" / filename
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_suffix(target.suffix + ".tmp")
+        sheet.save(temporary, format="PNG")
+        os.replace(temporary, target)
+        group = entry[1]
+        updated = dict(clip)
+        updated.update(file=f"clips/{filename}", frames=len(images),
+                      fps_milli=round(float(animation.get("fps", 8)) * 1000),
+                      sheet={"cell": [size, size]})
+        pack.setdefault(group, [])
+        current_index = next((position for position, item in enumerate(pack[group])
+                              if item.get("name") == updated.get("name")), None)
+        if current_index is None:
+            pack[group].append(updated)
+        else:
+            pack[group][current_index] = updated
+        pack.setdefault("manifest", {}).setdefault(group, [])
+        manifest_items = pack["manifest"][group]
+        manifest_index = next((position for position, item in enumerate(manifest_items)
+                               if item.get("name") == updated.get("name")), None)
+        manifest_entry = {"name": updated.get("name"), "file": updated["file"],
+                          "frames": len(images), "sheet": {"cell": [size, size]}}
+        if manifest_index is None:
+            manifest_items.append(manifest_entry)
+        else:
+            manifest_items[manifest_index] = dict(manifest_items[manifest_index], **manifest_entry)
+        if group not in ("clips", "overlay_clips"):
+            raise ValueError("Неизвестная группа клипов.")
+        _update_pack_toml(pack_dir, group, updated.get("name"), filename, size,
+                          float(animation.get("fps", 8)))
+        _write_companion(path, data)
+        # Read back the source index and verify that the durable file wins.
+        refreshed_path, refreshed = _read_companion()
+        refreshed_pack = next((item for item in refreshed.get("animsets", [])
+                               if item.get("id") == pack_id), None)
+        refreshed_clip = next((item for item in refreshed_pack.get(group, [])
+                               if item.get("name") == updated.get("name")), None) if refreshed_pack else None
+        if not refreshed_clip or refreshed_clip.get("file") != f"clips/{filename}":
+            raise ValueError("Замена не прошла повторную проверку.")
+            if not refreshed_clip or refreshed_clip.get("file") != f"clips/{filename}":
+                raise ValueError("Замена не прошла повторную проверку.")
+        return {"ok": True, "characterId": character_id, "clip": updated.get("name"), "path": str(target)}
 
     @ui_call
     async def export_gif(self, **params):
@@ -274,7 +489,30 @@ class Astrapixelart(Plugin):
         return {"animation": json.loads(path.read_text(encoding="utf-8"))}
 
     @ui_call
+    async def gallery_thumbnail(self, **params):
+        import asyncio
+        from .gallery_preview import thumbnail
+        return {"dataUrl": await asyncio.to_thread(thumbnail, project_path(params.get('id')))}
+
+    @ui_call
+    async def gallery_copy(self, **params):
+        import asyncio
+        from .gallery_preview import reduced_copy
+        kind = params.get('kind')
+        path = project_path(params.get('id'))
+        if kind == 'animation':
+            path = path.with_name('animation-' + path.name)
+        elif kind != 'project':
+            raise ValueError('Неизвестный вид работы.')
+        return {kind: await asyncio.to_thread(reduced_copy, path, kind, params.get('preview') is True)}
+
+    @ui_call
     async def list_animations(self, **params):
+        import asyncio
+        return await asyncio.to_thread(self._list_animations)
+
+    def _list_animations(self):
+        from .gallery_preview import MAX_READ
         PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
         items = []
         for path in PROJECTS_DIR.glob("animation-*.json"):
@@ -282,11 +520,12 @@ class Astrapixelart(Plugin):
             if not VALID_ID.fullmatch(animation_id):
                 continue
             try:
-                if path.stat().st_size > MAX_PROJECT_BYTES:
+                if path.stat().st_size > MAX_READ:
                     continue
                 data = json.loads(path.read_text(encoding="utf-8"))
                 items.append({
                     "id": animation_id,
+                    "oversized": path.stat().st_size > MAX_PROJECT_BYTES,
                     "name": str(data.get("name", "Без названия"))[:80],
                     "size": data.get("size"),
                     "frames": len(data.get("frames", [])),
@@ -360,6 +599,11 @@ class Astrapixelart(Plugin):
 
     @ui_call
     async def list_projects(self, **params):
+        import asyncio
+        return await asyncio.to_thread(self._list_projects)
+
+    def _list_projects(self):
+        from .gallery_preview import MAX_READ
         PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
         items = []
 
@@ -368,11 +612,14 @@ class Astrapixelart(Plugin):
                 continue
 
             try:
+                if path.stat().st_size > MAX_READ:
+                    continue
                 with path.open("r", encoding="utf-8") as file:
                     project = json.load(file)
 
                 items.append({
                     "id": path.stem,
+                    "oversized": path.stat().st_size > MAX_PROJECT_BYTES,
                     "name": str(project.get("name", "Без названия"))[:80],
                     "size": project.get("size", 64),
                     "updated": path.stat().st_mtime,

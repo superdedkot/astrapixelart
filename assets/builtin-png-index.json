@@ -1,0 +1,546 @@
+{
+  "engine_sha256": "8f1ee4a5964f60eb69d7de3a84fc2718a21cfaa2ba8966a123ea0ea5feca298e",
+  "namespace": "nayu-2d-anims",
+  "files": {
+    "clips/joy.png": {
+      "offset": 76258968,
+      "length": 10534,
+      "sha256": "7c1ed75e6a80419ef5c5ef717f5e69e90cc9bd69613c0c73634fc48b85b8ccae"
+    },
+    "clips/run.png": {
+      "offset": 76269502,
+      "length": 3637,
+      "sha256": "aed26c00b790cf6da4e06ce540535bcbca566adda03ad9f47b6c86ac449389da"
+    },
+    "clips/action_execute_loop.png": {
+      "offset": 54890392,
+      "length": 2567,
+      "sha256": "7b37ecfaf96b54a137be5daafc129be645ad62c2d52457a24a6874506c664dd7"
+    },
+    "clips/action_execute_in.png": {
+      "offset": 55007742,
+      "length": 3537,
+      "sha256": "8de882cd92c626f38b07fb372c9d28e243074927e7266ea4a213f5cb7657219f"
+    },
+    "clips/weather_cloud_out.png": {
+      "offset": 55012821,
+      "length": 520,
+      "sha256": "eabf8b8ed76733719dee83983799d6aa334df2f02be2a6e328ac114bcce76d92"
+    },
+    "clips/weather_rain_loop.png": {
+      "offset": 55037016,
+      "length": 797,
+      "sha256": "071f1b9fa2cc5a056405846f40f322e4c5e64ea17f38f79cccf3d6a3f9121445"
+    },
+    "clips/weather_storm_out.png": {
+      "offset": 55060177,
+      "length": 747,
+      "sha256": "5227cf94b9c1e3bbdf11cd37d59f04bede1f9719c983ca555c0e574a5e694f97"
+    },
+    "clips/weather_icon_rain.png": {
+      "offset": 55114651,
+      "length": 321,
+      "sha256": "5584a6628330d62173e133249e1bb44007ada29b0148aa2740a2f7c8068dca41"
+    },
+    "clips/weather_sun_in.png": {
+      "offset": 54903425,
+      "length": 580,
+      "sha256": "73622a377bc19505ef7c5a8796ce444f2b75e657df9d061c76ed6d3119980efc"
+    },
+    "clips/agent_codex_px.png": {
+      "offset": 55068840,
+      "length": 82,
+      "sha256": "43c6c0abf9d9dc4609d99300037e055f33d1dc180b9b9b4aced1072c6c8d77a8"
+    },
+    "clips/agent_other_px.png": {
+      "offset": 55068922,
+      "length": 97,
+      "sha256": "57b61e988d821706945e1cb3eb5d05df4d462d86c7e4759dbebb2f9db85c9d76"
+    },
+    "clips/think_sit_loop.png": {
+      "offset": 55151122,
+      "length": 5864,
+      "sha256": "073e44c5f7e587807bf8c29f3b0dbed02eb61e1a2a9f00a8097ed9fcaddbb90c"
+    },
+    "clips/sit_catch_loop.png": {
+      "offset": 55148235,
+      "length": 2887,
+      "sha256": "5604959d2c04a0d4f1a257f99ef09b871ec51ace42046f41aa7a0734c157b985"
+    },
+    "clips/ground_lie_out.png": {
+      "offset": 55140358,
+      "length": 6427,
+      "sha256": "41a9aed6649130e34b5c9869f58a260afcee7ef72e7a8c87ae262f7fe6162491"
+    },
+    "clips/say_right_loop.png": {
+      "offset": 55146785,
+      "length": 1450,
+      "sha256": "92d8bf3efc2f3607c1a96f27f1994f8af8c745ca28ab8f96b7f784fa81d460ef"
+    },
+    "clips/sit_joy.png": {
+      "offset": 54913911,
+      "length": 7577,
+      "sha256": "c53aa0781bdfe8d77e9d4cc430a15c4e632c04d759218622e9bed9c52af2bf0a"
+    },
+    "clips/pat_out.png": {
+      "offset": 54911552,
+      "length": 1602,
+      "sha256": "544d4673cb899159ae402cf3312f6c4577f682670fdf695fb859da68f2c2a6a4"
+    },
+    "clips/stretch.png": {
+      "offset": 54925178,
+      "length": 9302,
+      "sha256": "ccbf73faec1a7b4cebd9191ef62a9c8568d57293fd6353abf6ea0a57064069d2"
+    },
+    "clips/jump_in.png": {
+      "offset": 54904005,
+      "length": 7547,
+      "sha256": "623fa0806990c4e7bae4769bb8d7cd6fee196f71378e4007486d4aa5e93881f9"
+    },
+    "clips/weather_sun_out.png": {
+      "offset": 54934480,
+      "length": 664,
+      "sha256": "679d025052876934d245a69c6edfa880712140574812b8f0164d709338af55a9"
+    },
+    "clips/weather_rain_in.png": {
+      "offset": 54913154,
+      "length": 757,
+      "sha256": "22478bea8e943e0a340cc0a482b37aea6991e0e71652caed8ae3b1af75db988f"
+    },
+    "clips/agent_gemini_px.png": {
+      "offset": 55114507,
+      "length": 144,
+      "sha256": "04610e5243ca5dc4967cf9b29a4ecd116663624134418859b1664006005fbc74"
+    },
+    "clips/idle_sit_sad.png": {
+      "offset": 54921488,
+      "length": 3690,
+      "sha256": "ae16d51e62fd794bff88ee941f22f92689728ac2d40c5f00f06a52b521dd6b46"
+    },
+    "clips/think_sit_in.png": {
+      "offset": 55128124,
+      "length": 1445,
+      "sha256": "1352ed0ca79bf15c095151b403d94f10552333a12e3a465ce445136b408e921d"
+    },
+    "clips/pat_sit_loop.png": {
+      "offset": 55117630,
+      "length": 3300,
+      "sha256": "b6eb3c772271e1c41b19e7759835e903b6f80914e8e1267ebccd648b334992ae"
+    },
+    "clips/sit_catch_in.png": {
+      "offset": 55121633,
+      "length": 1594,
+      "sha256": "9c95debbd692ea01292271d75051e570f2268261bb2e0f18e0c5dabc5193049d"
+    },
+    "clips/sit_sleep_in.png": {
+      "offset": 55123227,
+      "length": 4897,
+      "sha256": "b62cfadb03b5d99d4ae168daec940326f6987b6c83e8d68d86bd84c828faea45"
+    },
+    "clips/say_right_in.png": {
+      "offset": 55121280,
+      "length": 353,
+      "sha256": "3153dccc10032c332c9e76c18ba62a11a97de878bcf844bfe61587fe6508590e"
+    },
+    "clips/say_left_out.png": {
+      "offset": 55120930,
+      "length": 350,
+      "sha256": "7dc1c494dac03c776e906de0f6c46a630aa816d7651f80ca61c8b0163cc1e4a5"
+    },
+    "clips/greet.png": {
+      "offset": 54186314,
+      "length": 4523,
+      "sha256": "a91c3cb904be184be1f29199b8f486dd05186df9cf0b63f30527fa00dbc7fd1f"
+    },
+    "clips/dance.png": {
+      "offset": 54171928,
+      "length": 4824,
+      "sha256": "f6d2b9c4032fea4e96b58124b13eeefd009eaca0e7e9a948fc46a1aa8f74824e"
+    },
+    "clips/upset.png": {
+      "offset": 54221055,
+      "length": 6613,
+      "sha256": "71e8f7df95248e710f89e301e69726caf9c3b5bd71c7433e642e07848e0edbb9"
+    },
+    "clips/floor.png": {
+      "offset": 54176752,
+      "length": 9562,
+      "sha256": "d7a30165a280024993ba1cb3e2c98cc2612a2e0aea54e6905980c03ad02b8ce2"
+    },
+    "clips/knock.png": {
+      "offset": 54190837,
+      "length": 21932,
+      "sha256": "e41e1f1af234975599ede9495fc0db0ad62c179c55466fafdbddaf1e82a667f5"
+    },
+    "clips/action_execute_out.png": {
+      "offset": 55069307,
+      "length": 2721,
+      "sha256": "596607250d2efab59b829a28650d845c77ffc751a9d6f3567f09147bc37204da"
+    },
+    "clips/weather_cloud_loop.png": {
+      "offset": 55075193,
+      "length": 643,
+      "sha256": "e50ea4751377b1119bb2a2fd4448619c5cf3ffc28d36ba05f041713b2aef1d9c"
+    },
+    "clips/weather_storm_loop.png": {
+      "offset": 55099166,
+      "length": 1008,
+      "sha256": "8e9e3d38c55c3d15e3ae4576fb521167c57d60f252dc7d09136be8a7046656b4"
+    },
+    "clips/weather_icon_cloud.png": {
+      "offset": 55117351,
+      "length": 279,
+      "sha256": "2ec286c3367e131baa43865daf854f4c3be81aa54052488a89ccb52820dbd6a3"
+    },
+    "clips/pat_in.png": {
+      "offset": 54892959,
+      "length": 1477,
+      "sha256": "4ab9b119856f99a18e4ced2d179fdb751ba46cfd079c0b8524fc611f020f6fab"
+    },
+    "clips/refuse.png": {
+      "offset": 54894436,
+      "length": 6688,
+      "sha256": "bdda30712d948a8f4f95d646ced244b81a51548776e30ed10fa57be3e289147c"
+    },
+    "clips/sit_up.png": {
+      "offset": 54901124,
+      "length": 2301,
+      "sha256": "23750acd7793d29b4349e558e9ebece5bc2d155864f765af4de0c83ddfc77269"
+    },
+    "clips/idle_sit_2.png": {
+      "offset": 54212769,
+      "length": 3618,
+      "sha256": "261d748d062d0a149d80406066411a3490c7ac769ffe54055bf29abe87ca315d"
+    },
+    "clips/sleep_loop.png": {
+      "offset": 54216387,
+      "length": 4668,
+      "sha256": "0360a0b28f3b64d480924fd74d49e92427a3cb2b8c2ac8bf305f65414e7a5d2f"
+    },
+    "clips/think_loop.png": {
+      "offset": 55100174,
+      "length": 7765,
+      "sha256": "440f1160f3047c3349a162edc0d2cb0a96b6f35645363a4150e16108cc451dba"
+    },
+    "clips/pat_sit_in.png": {
+      "offset": 55089947,
+      "length": 1434,
+      "sha256": "a3432b1a28d40376657a7228bcf25410987e1c87e9033f0dcbd0ea607a055ae6"
+    },
+    "clips/catch_loop.png": {
+      "offset": 55072028,
+      "length": 3165,
+      "sha256": "492d9413966b9c6d56d3cd1c8e7ba403455abae19f562ef1dc969fdb4cf98700"
+    },
+    "clips/sit_refuse.png": {
+      "offset": 55093025,
+      "length": 6141,
+      "sha256": "1d303dd780f23005abdef2e19e62f67401027f5c615e035bb2f4914240d41cbf"
+    },
+    "clips/walk_front.png": {
+      "offset": 55110555,
+      "length": 3952,
+      "sha256": "51abd1fcd3b01e946242b9a7121cabba872a5787c315e4b22ef66409178b2c84"
+    },
+    "clips/leap_front.png": {
+      "offset": 55088249,
+      "length": 1698,
+      "sha256": "45f370ec97956c0bccffa19d3ca894b79e4536d59087331e2698ddb794de6950"
+    },
+    "clips/rise_front.png": {
+      "offset": 55091381,
+      "length": 1644,
+      "sha256": "ac6dd61e2fa273ac0d87d40b557750abb68c0738a4af3caa6b36fd30de60d2c8"
+    },
+    "clips/fall_front.png": {
+      "offset": 55075836,
+      "length": 2999,
+      "sha256": "5575fc8407c857957188f580cd60fb29a120b5d61b2265d78a3ebdf939f8c8da"
+    },
+    "clips/floor_back.png": {
+      "offset": 55078835,
+      "length": 6679,
+      "sha256": "3cf9780bc303b2a5ad703cd8b3e8495dcb2e4f9e0164b3197495c11d1e6ab81e"
+    },
+    "clips/ground_lie.png": {
+      "offset": 55085514,
+      "length": 2735,
+      "sha256": "8dd4ad3c1fc775b41d50aededbb6a45494a705fc73bbb9fa027d05ddab317418"
+    },
+    "clips/wait_enter.png": {
+      "offset": 55107939,
+      "length": 2616,
+      "sha256": "3b1627dd45809edfa82f7987258e0de3685df7750030abebb5a73e96905e4ae4"
+    },
+    "clips/idle.png": {
+      "offset": 44004563,
+      "length": 5843,
+      "sha256": "797c28186438a2aa5de9faa5beeac93b75b6dccb4978dc936f7a37372157471e"
+    },
+    "clips/walk.png": {
+      "offset": 44025719,
+      "length": 5253,
+      "sha256": "5dfa85e9aab3dfb538fdacb7cc6d33855b7eb279da55f635c52378d7d67165e7"
+    },
+    "clips/look.png": {
+      "offset": 44016016,
+      "length": 8197,
+      "sha256": "d592006762fbd977e242ba2bb4ea7aba695108791e3e600066c8dc390ba83498"
+    },
+    "clips/back.png": {
+      "offset": 43999125,
+      "length": 2634,
+      "sha256": "f601dd2ed716a5ab77501c12d9e3fd85032fca7edbcd91dc20f2645e09fec988"
+    },
+    "clips/land.png": {
+      "offset": 44010406,
+      "length": 4202,
+      "sha256": "37891db8b7b6c158c127d904c53ec1021f2746c3652aafa1c05d8d545058f8cf"
+    },
+    "clips/leap.png": {
+      "offset": 44014608,
+      "length": 1408,
+      "sha256": "23ad115f8a3000748a57fee87241ab221858256a460742cd090878ea84dfe11d"
+    },
+    "clips/rise.png": {
+      "offset": 44024213,
+      "length": 1506,
+      "sha256": "5967d9cecd519c47e94a592f08dc853d83feae95da5e7a1198826a9b76619b79"
+    },
+    "clips/fall.png": {
+      "offset": 44001759,
+      "length": 2804,
+      "sha256": "f16bfdc3ee03c0b9d171c72c6b43360a7e83a1324de888135d3efbdf082d849a"
+    },
+    "clips/agent_claude_code_px.png": {
+      "offset": 55157170,
+      "length": 231,
+      "sha256": "c7117ac74612ccc8799160d8da80e7e5381c87fb81b3c982e6e05cf078d46052"
+    },
+    "clips/agent_antigravity_px.png": {
+      "offset": 55156986,
+      "length": 184,
+      "sha256": "5e1dc4b4f29ce2022323318ff75498ded54b7bc0cede907bfb399c36bec3eaf5"
+    },
+    "clips/idle_fly.png": {
+      "offset": 54943955,
+      "length": 5119,
+      "sha256": "ee86abb33e9642d8e14e72b20b89f0d18ac06f20aca9631bc03cdb3fb816a497"
+    },
+    "clips/idle_sit.png": {
+      "offset": 76273139,
+      "length": 4255,
+      "sha256": "2dc907dbde6db20af81e606dbd651682c34f9c97c4f2d9a688ae4197d3b7ef50"
+    },
+    "clips/reminder.png": {
+      "offset": 54962477,
+      "length": 12288,
+      "sha256": "fa2c1ffb81ac45e66bf724f9efe4df2b2992400084c326294b2ddb9f20c833e9"
+    },
+    "clips/think_in.png": {
+      "offset": 54999848,
+      "length": 2280,
+      "sha256": "7a69bc749d0ffa1d3c72964b940fa6cea5dced3ad2803d05817732136b03ddd4"
+    },
+    "clips/pat_loop.png": {
+      "offset": 54958428,
+      "length": 3522,
+      "sha256": "fe1bd20efc9a18a698389a246b678629023a4177a532e1c195d39112f17047aa"
+    },
+    "clips/catch_in.png": {
+      "offset": 54935144,
+      "length": 1585,
+      "sha256": "3ef15ecbc8bf1701932fe204902880df65b3a121f0f3faa89744318370825715"
+    },
+    "clips/run_back.png": {
+      "offset": 54974765,
+      "length": 2902,
+      "sha256": "cfdcc67d96db4669408817bf3cb67011d95c8223b55e6350bead282c719b19a2"
+    },
+    "clips/jump_out.png": {
+      "offset": 54949074,
+      "length": 6860,
+      "sha256": "cbcfe84b84d22e7a3f1e39e295f8bad5b9de66d46237b062f425402263e3f8b6"
+    },
+    "clips/sit_down.png": {
+      "offset": 54977667,
+      "length": 5193,
+      "sha256": "22e876dad6b037c74c550fbe3c541ca40c4344042d38277108b55ac3461eef13"
+    },
+    "clips/stand_up.png": {
+      "offset": 54992811,
+      "length": 5359,
+      "sha256": "e21486ae5cc02430cf2149aba41d21510bdfecdcb395fa622c6e9346b2e1b1f5"
+    },
+    "clips/lie_down.png": {
+      "offset": 54955934,
+      "length": 2494,
+      "sha256": "3ca5db63ff8c0a490284d1807c8c88023851843d9a0f1f0a47f744c03df27224"
+    },
+    "clips/fly_back.png": {
+      "offset": 54941334,
+      "length": 2621,
+      "sha256": "ddbd8d48af46c0280d8de820159608cb7293534ee83aaa2cc9b96e18e485c9f0"
+    },
+    "clips/floor_in.png": {
+      "offset": 54937450,
+      "length": 3884,
+      "sha256": "7ea85140a7e46cb58f6d7fc69b1a8261545e55e9013bc4ae20f841371d21b075"
+    },
+    "clips/wait_big.png": {
+      "offset": 55002128,
+      "length": 3461,
+      "sha256": "32c00d11e9f3bcb92d65daf76f1c957ae18ae2ab2ca206563a20a67689958ab5"
+    },
+    "clips/wait_out.png": {
+      "offset": 55005589,
+      "length": 1317,
+      "sha256": "8485d734a8e84938b9e4b1935116558847a4913d8cb5f3a5ef5c3b687b36d593"
+    },
+    "clips/sleep_in.png": {
+      "offset": 54982860,
+      "length": 9951,
+      "sha256": "b5c0ad86adcd40dbf8a84ff8202ac8cd29caae8f6be71861cddd7d32d46ad3ae"
+    },
+    "clips/weather_sun_loop.png": {
+      "offset": 54999250,
+      "length": 598,
+      "sha256": "9979427bafbb300b1702ca5c23d2107fa42f3eea0d5727ae407d72a5d686b432"
+    },
+    "clips/weather_cloud_in.png": {
+      "offset": 54936729,
+      "length": 721,
+      "sha256": "fd4966cbc000d1b9a449b541f7bcc503b56e593ba1aeaa0e862eb1cb204e44f3"
+    },
+    "clips/weather_rain_out.png": {
+      "offset": 54961950,
+      "length": 527,
+      "sha256": "f10b5b9ac186f0a4975347897775b01103d7517e03753953b32bda3d9535669f"
+    },
+    "clips/weather_storm_in.png": {
+      "offset": 54998170,
+      "length": 1080,
+      "sha256": "d102fe2e9d50465ccab92385c0dd2a7a70b23665854f56d97b80a43614fb7346"
+    },
+    "clips/weather_icon_sun.png": {
+      "offset": 55069019,
+      "length": 288,
+      "sha256": "8a4ad2e561ed6a8296b2ea41e8ece9083c382ff6edea902125117220b9800476"
+    },
+    "clips/sleep_out.png": {
+      "offset": 55052924,
+      "length": 7253,
+      "sha256": "c35eada315828a945f8ec9bb57c7f50c765c58c822dcf6a588ab00998d41b5c5"
+    },
+    "clips/think_out.png": {
+      "offset": 55060924,
+      "length": 2276,
+      "sha256": "b0f6a0581f854214d6c209c4f3521ebb1836556901ab91b13832514c7ed6fb01"
+    },
+    "clips/catch_out.png": {
+      "offset": 55011279,
+      "length": 1542,
+      "sha256": "973005ad479687b87431cb39679f6b24fb96133a5205d16465fe5172fdaa13c7"
+    },
+    "clips/sit_upset.png": {
+      "offset": 55046642,
+      "length": 6282,
+      "sha256": "bc05469fd526c928c602bb7bdd9151cb6ddebc89675074276ae20a59d2137f58"
+    },
+    "clips/sit_dance.png": {
+      "offset": 55043095,
+      "length": 3547,
+      "sha256": "3385ad8663e17499824fa490f0358d1975f938dacb2ef5a356db6bf27fec5b71"
+    },
+    "clips/walk_back.png": {
+      "offset": 55066020,
+      "length": 2820,
+      "sha256": "f320b267c4df6f1f65f60afc6fa8db2f963030902207c0309b034d54ed5ba3d3"
+    },
+    "clips/run_front.png": {
+      "offset": 55039001,
+      "length": 4094,
+      "sha256": "7e347d5cac5e0128491093cfc17a4f4d9cf2536b41d71683bf511279ae93e122"
+    },
+    "clips/land_back.png": {
+      "offset": 55033312,
+      "length": 2652,
+      "sha256": "143789f05553ee2beac4babc5a06997722c34418986b6f730c7c1fc2411faf96"
+    },
+    "clips/leap_back.png": {
+      "offset": 55035964,
+      "length": 1052,
+      "sha256": "1ebcc13e49f86a74aa8433d4063d79cc0e80b5c4f2f12600f0988c715f5d7516"
+    },
+    "clips/rise_back.png": {
+      "offset": 55037813,
+      "length": 1188,
+      "sha256": "ebbf5c8223f68a424372216a270cc92333bd426c2c847949f61556618b144f13"
+    },
+    "clips/fall_back.png": {
+      "offset": 55013341,
+      "length": 2311,
+      "sha256": "9560224591a2e5175192e92d881578695b8471a32f6e89d1b1e68306178a4d15"
+    },
+    "clips/floor_out.png": {
+      "offset": 55028971,
+      "length": 4341,
+      "sha256": "7915f252d05ec26491c239ae4dec71c13cf94b6740fe90b99f09d4d8f76025e2"
+    },
+    "clips/floor_nod.png": {
+      "offset": 55015652,
+      "length": 13319,
+      "sha256": "5fc05b32b21593dc5cdaadefcc0a63c23ef0a9bc99a1570e7ea00d9b7f0f9b0c"
+    },
+    "clips/wait_seen.png": {
+      "offset": 55064111,
+      "length": 1909,
+      "sha256": "7f88ab5bdef120cfaf91e2d00f5970c99e8b3a7f4e2cef9e2ea3b518cc133692"
+    },
+    "clips/wait_duck.png": {
+      "offset": 55063200,
+      "length": 911,
+      "sha256": "90bbc438df3317036266bd902414a2b9bbce623fb38bae20edb4c35fafbf51b5"
+    },
+    "clips/think_sit_out.png": {
+      "offset": 55138772,
+      "length": 1586,
+      "sha256": "6352d00029f73da0549f5e0b8d4cb0cc554d3234f0556f25e4892e7c5ebe487b"
+    },
+    "clips/sit_catch_out.png": {
+      "offset": 55137686,
+      "length": 1086,
+      "sha256": "c23145f51e05162ed3df23740e1694a88bf1c2f72b4a70ff797dc9388d92ce63"
+    },
+    "clips/ground_lie_in.png": {
+      "offset": 55129606,
+      "length": 6265,
+      "sha256": "fd299d2e96485cb7cdfd4b7f8a2a90c824716e3af683294ccad8582cea8ba7b3"
+    },
+    "clips/say_right_out.png": {
+      "offset": 55137332,
+      "length": 354,
+      "sha256": "6204fa0b34f2b608553eca90c3f66a234b8485b744fcd2c2efe66dcc44427b20"
+    },
+    "clips/say_left_loop.png": {
+      "offset": 55135871,
+      "length": 1461,
+      "sha256": "b88a10ebcdeee248ad8b59fe9b34209d5367a04168b9cd6a1f19aaccd5cbfdfa"
+    },
+    "clips/placeholder.png": {
+      "offset": 55116514,
+      "length": 482,
+      "sha256": "1985181979fe51b5b68b584f0004367df25e2e31b8d87a19cfb660e5fdaf650c"
+    },
+    "clips/pat_sit_out.png": {
+      "offset": 55114972,
+      "length": 1542,
+      "sha256": "b801ae814f0115b12629acb7811da4e5363b264c4af2577ec1ebd94ffec478d1"
+    },
+    "clips/say_left_in.png": {
+      "offset": 55116996,
+      "length": 355,
+      "sha256": "8104a33b03e84290f2da2bf26ad2e9acccf5548feedc243e9162881c97e6408e"
+    }
+  }
+}

@@ -36,11 +36,17 @@
       }
 
       // Сначала читаем файл. При ошибке остаёмся в галерее.
-      const result = await astra.callBackend("load_animation", {id});
+      const tile = button.closest(".animation-gallery-tile");
+      const size = Number(tile.dataset.size);
+      const reduced = size > 512 || tile.dataset.oversized === "true";
+      if (reduced && !await confirmGalleryCopy({size, name: tile.querySelector("strong").textContent})) return;
+      const result = await astra.callBackend(reduced ? "gallery_copy" : "load_animation", {id, kind: "animation"});
+      if (pageIsHidden()) return;
       if (!result?.animation) {
         throw new Error("Файл анимации не получен.");
       }
 
+      if (reduced) result.animation.id = newId();
       animationTab.click();
       await waitForAnimationTab();
       await window.animationEditor.loadSavedAnimation(result.animation);
@@ -56,6 +62,8 @@
       button.disabled = false;
     }
   }
+
+  function pageIsHidden() { return document.getElementById("gallery-page").hidden; }
 
   function addButtons() {
     for (const tile of tiles.querySelectorAll(

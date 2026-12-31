@@ -119,10 +119,14 @@
       (async () => {
         try {
           if (toAnimation) {
+            await artStartup;
             await saveNow();
             enterAnimation();
           } else {
             leaveAnimation();
+            // Finish the original click before forwarding it. Browsers ignore
+            // recursive button.click() on the same button.
+            await Promise.resolve();
           }
           forwardClick(tab);
         } catch (error) {

@@ -8,6 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.astra_library import list_library, preview_clip, safe_asset
+import src.astra_library as astra_library
 
 
 class AstraLibraryTests(unittest.TestCase):
@@ -141,6 +142,90 @@ class AstraLibraryTests(unittest.TestCase):
         (self.directory / "library.json").unlink()
         with self.assertRaises(ValueError):
             list_library(self.directory)
+
+    def test_old_copy_includes_new_builtin_emotions_without_writes(self):
+        self.builtin_fixture()
+        original = next(p for p in self.data["animsets"] if p["id"] == "builtin:nayu-2d-anims")
+        original["dir"] = str(self.pack)
+        original["clips"].append({"name": "joy", "file": "dance.png", "fps_milli": 12000})
+        self.data["characters"][1]["animset"] = "reference"
+        self.write_index()
+        before = {p: p.read_bytes() for p in self.directory.rglob("*") if p.is_file()}
+        result = list_library(self.directory)
+        clips = result["profiles"][1]["clips"]
+        self.assertEqual([c["name"] for c in clips], ["idle", "joy"])
+        self.assertEqual(clips[1]["key"], "builtin:nayu-2d-anims|clips|1")
+        preview = preview_clip("copy", clips[1]["key"], self.directory)
+        self.assertTrue(preview["available"])
+        self.assertEqual(preview["fps"], 12)
+        self.assertTrue(preview_clip("copy", clips[1]["key"], self.directory,
+                                     pack_id="reference")["available"])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.directory.rglob("*") if p.is_file()})
+
+    def test_copy_provenance_preserves_custom_clip_and_addon_override(self):
+        self.builtin_fixture()
+        original = next(p for p in self.data["animsets"] if p["id"] == "builtin:nayu-2d-anims")
+        original["clips"].append({"name": "joy", "file": "dance.png"})
+        edited = self.data["animsets"][1]
+        edited["duplicated_from"] = original["id"]
+        edited["clips"] = [{"name": "idle", "file": "dance.png"}]
+        self.data["characters"][1]["packs"] = {"effective": [{"id": "edited"}, {"id": "addon"}]}
+        self.data["animsets"].append({"id": "addon", "kind": "pixel", "dir": str(self.pack),
+                                      "clips": [{"name": "joy", "file": "dance.png"}]})
+        self.write_index()
+        clips = list_library(self.directory)["profiles"][1]["clips"]
+        self.assertEqual([c["name"] for c in clips], ["idle", "rain", "joy"])
+        self.assertEqual(clips[0]["key"], "edited|clips|0")
+        self.assertEqual(clips[2]["key"], "addon|clips|0")
+
+    def test_unrelated_builtin_is_not_added_to_user_pack(self):
+        self.builtin_fixture()
+        self.assertEqual([c["name"] for c in list_library(self.directory)["profiles"][1]["clips"]],
+                         ["dance", "rain"])
+
+    def test_sheet_cell_and_frame_count_override_global_sprite_size(self):
+        pack = self.data["animsets"][1]
+        pack["manifest"] = {"clips": [{"name": "dance", "sheet": {"cell": [36, 36]}, "frames": 4}]}
+        self.write_index()
+        result = preview_clip("copy", "edited|clips|0", self.directory)
+        self.assertEqual(result["cell"], [36, 36])
+        self.assertEqual(result["frames"], 4)
+        pack["clips"][0]["sheet"] = {"cell": [48, 32]}
+        pack["clips"][0]["frames"] = 3
+        self.write_index()
+        result = preview_clip("copy", "edited|clips|0", self.directory)
+        self.assertEqual(result["cell"], [48, 32])
+        self.assertEqual(result["frames"], 3)
+
+    def test_builtin_engine_png_is_available_without_changing_astra_files(self):
+        engine = self.directory / "Programs" / "Astra" / "astra-avatar-engine.exe"
+        engine.parent.mkdir(parents=True)
+        content = b"\x89PNG\r\n\x1a\nembedded-IEND\xaeB`\x82"
+        engine.write_bytes(content)
+        index = self.directory / "builtin-png-index.json"
+        import hashlib
+        index.write_text(json.dumps({"namespace": "nayu-2d-anims",
+            "engine_sha256": hashlib.sha256(content).hexdigest(),
+            "files": {"clips/joy.png": {"offset": 0, "length": len(content),
+                                        "sha256": hashlib.sha256(content).hexdigest()}}}), encoding="utf-8")
+        old_index, old_cache, old_local = astra_library.BUILTIN_INDEX, astra_library.BUILTIN_CACHE_DIR, astra_library.os.environ.get("LOCALAPPDATA")
+        old_companion = astra_library.companion_directory
+        astra_library.BUILTIN_INDEX = index
+        astra_library.BUILTIN_CACHE_DIR = self.directory / "plugin-cache"
+        astra_library.companion_directory = lambda: self.directory
+        astra_library.os.environ["LOCALAPPDATA"] = str(self.directory)
+        try:
+            result = astra_library.embedded_engine_asset(self.directory, "builtin:nayu-2d-anims/joy.png")
+            self.assertIsNotNone(result)
+            self.assertEqual(result[0].read_bytes(), content)
+        finally:
+            astra_library.BUILTIN_INDEX = old_index
+            astra_library.BUILTIN_CACHE_DIR = old_cache
+            astra_library.companion_directory = old_companion
+            if old_local is None:
+                astra_library.os.environ.pop("LOCALAPPDATA", None)
+            else:
+                astra_library.os.environ["LOCALAPPDATA"] = old_local
 
 
 if __name__ == "__main__":

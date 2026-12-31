@@ -17,6 +17,25 @@
   const sheetImage = element("sheet-image");
   const sheetZoom = element("sheet-zoom");
   const sheetInfo = element("sheet-info");
+  const clipGrid = element("clip-grid");
+  const search = element("search");
+  const filter = element("filter");
+  const empty = element("empty");
+  const frameStrip = element("frame-strip");
+  const frameCount = element("frame-count");
+  const meta = element("meta");
+  const sourceBadge = element("source-badge");
+  const placeholder = element("preview-placeholder");
+  const profileCount = element("count");
+  const cloneButton = element("clone");
+  const copyForm = element("copy-form");
+  const copyName = element("copy-name");
+  const activateButton = element("activate");
+  const groupSize = element("group-size");
+  const likedOnly = element("liked-only");
+  const replaceAnimation = element("replace-animation");
+  const replaceButton = element("replace");
+  const replaceMessage = element("replace-message");
   const packSelect = document.createElement("select");
   packSelect.setAttribute("aria-label", "Пакет анимаций для просмотра");
   const packLabel = document.createElement("label");
@@ -28,7 +47,11 @@
   let version = 0;
   let timer = null;
   let preview = null;
-  let loaded = false;
+  let libraryRevision = null;
+  let visibleClips = [];
+  let favoriteKeys = new Set();
+  let animations = [];
+  let replacing = false;
   let importConfirmTimer = null;
 
   function resetImportConfirmation() {
@@ -48,6 +71,11 @@
     stopPlayback();
     preview = null;
     canvas.hidden = true;
+    if (placeholder) placeholder.hidden = false;
+    if (frameStrip) frameStrip.replaceChildren();
+    if (frameCount) frameCount.textContent = "";
+    if (meta) meta.textContent = "";
+    if (sourceBadge) sourceBadge.textContent = "";
     play.disabled = true;
     stop.disabled = true;
     importButton.disabled = true;
@@ -61,12 +89,113 @@
   }
 
   function drawFrame(index) {
-    const { image, frame, columns } = preview;
+    const { image, frame, cellHeight, columns } = preview;
     const context = canvas.getContext("2d");
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.imageSmoothingEnabled = false;
     context.drawImage(image, (index % columns) * frame,
-      Math.floor(index / columns) * frame, frame, frame, 0, 0, canvas.width, canvas.height);
+      Math.floor(index / columns) * cellHeight, frame, cellHeight, 0, 0, canvas.width, canvas.height);
+    if (placeholder) placeholder.hidden = true;
+  }
+
+  function renderClipCards() {
+    if (!clipGrid) return;
+    const query = String(search?.value || "").trim().toLocaleLowerCase();
+    const kind = filter?.value || "all";
+    const source = packSelect.value ? libraryPacks.find(p => p.id === packSelect.value) : selected;
+    visibleClips = (source?.clips || []).filter(clip => {
+      const text = `${clip.name} ${clip.key} ${clip.pack || ""}`.toLocaleLowerCase();
+      return (!query || text.includes(query)) &&
+        (kind === "all" || (kind === "overlay" ? clip.overlay : !clip.overlay)) &&
+        (!likedOnly?.checked || favoriteKeys.has(clip.key));
+    }).sort((a, b) => Number(favoriteKeys.has(b.key)) - Number(favoriteKeys.has(a.key)) ||
+      a.name.localeCompare(b.name, "ru"));
+    clipGrid.replaceChildren();
+    const groups = new Map();
+    const length = Number(groupSize.value);
+    for (const clip of visibleClips) {
+      const prefix = favoriteKeys.has(clip.key) ? "Избранное" : clip.name.slice(0, length).toLocaleLowerCase();
+      if (!groups.has(prefix)) groups.set(prefix, []);
+      groups.get(prefix).push(clip);
+    }
+    empty.hidden = visibleClips.length > 0;
+    for (const [prefix, group] of groups) {
+      const section = document.createElement("details");
+      section.className = "astra-clip-group";
+      section.open = true;
+      const summary = document.createElement("summary");
+      summary.textContent = `${prefix} · ${group.length}`;
+      if (length) section.appendChild(summary);
+      const cards = document.createElement("div");
+      cards.className = "astra-clip-group-cards";
+      section.appendChild(cards);
+      clipGrid.appendChild(length ? section : cards);
+      for (const clip of group) {
+      const card = document.createElement("div");
+      card.className = "astra-clip-card";
+      card.dataset.clipKey = clip.key;
+      const open = document.createElement("button");
+      open.type = "button";
+      const label = document.createElement("strong");
+      label.textContent = clip.name;
+      const info = document.createElement("small");
+      info.textContent = `${clip.overlay ? "Эффект · " : ""}${clip.fps} FPS`;
+      open.title = [clip.name, clip.pack].filter(Boolean).join(" · ");
+      open.append(label, info);
+      card.appendChild(open);
+      const favorite = document.createElement("button");
+      favorite.type = "button";
+      favorite.setAttribute("aria-pressed", String(favoriteKeys.has(clip.key)));
+      favorite.className = "astra-clip-favorite";
+      favorite.textContent = favoriteKeys.has(clip.key) ? "♥" : "♡";
+      favorite.title = favoriteKeys.has(clip.key) ? "Убрать из избранного" : "Добавить в избранное";
+      favorite.addEventListener("click", async event => {
+        event.stopPropagation();
+        const value = !favoriteKeys.has(clip.key);
+        favoriteKeys[value ? "add" : "delete"](clip.key);
+        favorite.textContent = value ? "♥" : "♡";
+        favorite.title = value ? "Убрать из избранного" : "Добавить в избранное";
+        try { await astra.callBackend("set_astra_favorite", {key: clip.key, favorite: value}); }
+        catch (error) { favoriteKeys[value ? "delete" : "add"](clip.key); }
+        renderClipCards();
+      });
+      card.appendChild(favorite);
+      open.addEventListener("click", () => {
+        clips.value = clip.key;
+        renderClipCards();
+        loadPreview();
+      });
+      if (clips.value === clip.key) card.classList.add("active");
+      cards.appendChild(card);
+      }
+    }
+  }
+
+  function renderFrameStrip() {
+    if (!frameStrip || !preview) return;
+    frameStrip.replaceChildren();
+    frameCount.textContent = `${preview.count} кадров`;
+    for (let index = 0; index < preview.count; index++) {
+      const thumb = document.createElement("canvas");
+      thumb.width = thumb.height = 48;
+      thumb.className = "astra-frame-thumb";
+      const context = thumb.getContext("2d");
+      context.imageSmoothingEnabled = false;
+      context.drawImage(preview.image, (index % preview.columns) * preview.frame,
+        Math.floor(index / preview.columns) * preview.cellHeight, preview.frame, preview.cellHeight,
+        0, 0, 48, 48);
+      const item = document.createElement("button");
+      item.type = "button";
+      item.title = `Кадр ${index + 1}`;
+      item.append(thumb, document.createTextNode(String(index + 1)));
+      item.addEventListener("click", () => {
+        stopPlayback();
+        canvas.hidden = false;
+        sheetPanel.hidden = true;
+        drawFrame(index);
+      });
+      frameStrip.appendChild(item);
+    }
   }
 
   function startPlayback() {
@@ -107,10 +236,12 @@
         value.src = result.dataUrl;
       });
       if (request !== version) return;
-      const frame = Number(result.frame);
+      const frame = Number(result.cell?.[0] ?? result.frame);
+      const cellHeight = Number(result.cell?.[1] ?? result.frame);
       const fps = Number(result.fps);
       if (!Number.isInteger(frame) || frame < 1 || frame > 2048 ||
-          image.naturalWidth % frame || image.naturalHeight % frame ||
+          !Number.isInteger(cellHeight) || cellHeight < 1 || cellHeight > 2048 ||
+          image.naturalWidth % frame || image.naturalHeight % cellHeight ||
           image.naturalWidth * image.naturalHeight > 32 * 1024 * 1024 ||
           !Number.isFinite(fps) || fps <= 0 || fps > 240) {
         throw new Error("Размер PNG или параметры кадров не подходят для предпросмотра.");
@@ -121,20 +252,31 @@
       sheetImage.width = image.naturalWidth;
       sheetImage.height = image.naturalHeight;
       sheetInfo.textContent = `PNG: ${image.naturalWidth}×${image.naturalHeight} пикселей. ` +
-        `Сетка: ${columns} столбцов × ${image.naturalHeight / frame} рядов; ` +
-        `клетка ${frame}×${frame}, всего ${columns * image.naturalHeight / frame} клеток.`;
+        `Сетка: ${columns} столбцов × ${image.naturalHeight / cellHeight} рядов; ` +
+        `клетка ${frame}×${cellHeight}, всего ${columns * image.naturalHeight / cellHeight} клеток.`;
       sheetToggle.disabled = false;
-      const count = columns * image.naturalHeight / frame;
+      const capacity = columns * image.naturalHeight / cellHeight;
+      const count = result.frames == null ? capacity : Number(result.frames);
+      if (!Number.isInteger(count) || count < 1 || count > capacity) {
+        throw new Error("Некорректное число кадров в спрайтшите.");
+      }
       if (!count) throw new Error("PNG не содержит кадров.");
-      preview = { image, frame, columns, count, fps, loops: result.loops,
+      const editorSize = [8, 16, 32, 64, 128, 256, 512].find(size => size >= Math.max(frame, cellHeight));
+      preview = { image, frame, cellHeight, editorSize, columns, count, fps, loops: result.loops,
         name: clips.selectedOptions[0].textContent };
       canvas.hidden = false;
+      if (placeholder) placeholder.hidden = true;
       play.disabled = false;
       stop.disabled = false;
-      importButton.disabled = ![8, 16, 32, 64, 128, 256, 512].includes(frame) || count > 300;
-      previewMessage.textContent = `${count} кадров • ${frame}×${frame} • ${fps} FPS` +
+      importButton.disabled = !editorSize || count > 300;
+      previewMessage.textContent = `${count} кадров • ${frame}×${cellHeight} • ${fps} FPS` +
+        (editorSize && (editorSize !== frame || editorSize !== cellHeight) ? ` • Копия на холсте ${editorSize}×${editorSize} без масштабирования` : "") +
         (result.source ? ` • ${result.source}` : "");
       drawFrame(0);
+      if (meta) meta.textContent = `Размер листа ${image.naturalWidth}×${image.naturalHeight} · ${result.source || "встроенный ресурс"}`;
+      if (sourceBadge) sourceBadge.textContent = result.source ? "локальный ресурс" : "Astra";
+      renderFrameStrip();
+      updateReplaceControls();
     } catch (error) {
       if (request === version) previewMessage.textContent = `Не удалось показать анимацию: ${error.message}`;
     }
@@ -144,6 +286,8 @@
     selected = profile;
     resetPreview();
     element("title").textContent = `${profile.name}${profile.active ? " — активный в Astra" : ""}`;
+    if (copyForm) copyForm.hidden = true;
+    for (const button of profiles.children) button.className = button.value === profile.id ? "active" : "";
     packSelect.replaceChildren();
     const effective = document.createElement("option");
     effective.value = "";
@@ -156,6 +300,42 @@
       packSelect.appendChild(option);
     }
     selectPack();
+    updateReplaceControls();
+    if (activateButton) {
+      activateButton.disabled = Boolean(profile.active);
+      activateButton.textContent = profile.active ? "✓ Уже включён" : "✓ Включить выбранного";
+    }
+  }
+
+  function updateReplaceControls() {
+    if (!replaceAnimation || !replaceButton) return;
+    const editable = Boolean(selected && !selected.builtin && !packSelect.value);
+    replaceAnimation.disabled = !editable || !animations.length;
+    replaceButton.disabled = !editable || !clips.value || !replaceAnimation.value;
+    if (replaceMessage) replaceMessage.textContent = editable
+      ? "Готово к сохранению в персонажа."
+      : "Сначала скопируй встроенного персонажа.";
+  }
+
+  async function loadGalleryAnimations() {
+    try {
+      const result = await astra.callBackend("list_animations", {});
+      animations = Array.isArray(result.animations) ? result.animations : [];
+      replaceAnimation.replaceChildren();
+      const first = document.createElement("option");
+      first.value = "";
+      first.textContent = animations.length ? "Выбери анимацию из галереи" : "Галерея пуста";
+      replaceAnimation.appendChild(first);
+      for (const animation of animations) {
+        const option = document.createElement("option");
+        option.value = animation.id;
+        option.textContent = `${animation.name} · ${animation.frames} кадров · ${animation.size}×${animation.size}`;
+        replaceAnimation.appendChild(option);
+      }
+      updateReplaceControls();
+    } catch (error) {
+      if (replaceMessage) replaceMessage.textContent = `Галерея недоступна: ${error.message}`;
+    }
   }
 
   function selectPack() {
@@ -170,35 +350,42 @@
       clips.appendChild(option);
     }
     clips.disabled = !source?.clips.length;
+    renderClipCards();
+    updateReplaceControls();
     if (source?.clips.length) loadPreview();
     else previewMessage.textContent = "В индексе нет анимаций этого профиля.";
   }
 
-  async function loadProfiles() {
+  async function loadProfiles(onlyIfChanged = false, preferredId = null) {
     refresh.disabled = true;
-    resetPreview();
-    selected = null;
-    clips.replaceChildren();
-    clips.disabled = true;
-    packSelect.replaceChildren();
-    libraryPacks = [];
-    profiles.replaceChildren();
-    element("title").textContent = "";
-    message.textContent = "Читаю библиотеку Astra…";
+    if (!selected) message.textContent = "Читаю библиотеку Astra…";
     try {
       const result = await astra.callBackend("list_astra_2d", {});
+      if (onlyIfChanged && libraryRevision && libraryRevision === result.revision) return;
+      const oldId = preferredId || selected?.id;
+      libraryRevision = result.revision;
+      resetPreview();
+      selected = null;
+      clips.replaceChildren();
+      clips.disabled = true;
+      packSelect.replaceChildren();
+      profiles.replaceChildren();
+      element("title").textContent = "";
       libraryPacks = result.packs || [];
+      const favoriteResult = await astra.callBackend("list_astra_favorites", {});
+      favoriteKeys = new Set(favoriteResult.keys || []);
+      if (profileCount) profileCount.textContent = String(result.profiles.length);
       element("source").textContent = result.source;
       message.textContent = `Найдено 2D-профилей: ${result.profiles.length}. ${result.notice}`;
       for (const profile of result.profiles) {
         const button = document.createElement("button");
         button.type = "button";
+        button.value = profile.id;
         button.textContent = `${profile.name} — ${profile.builtin ? "встроенный" : "пользовательский"} (${profile.clips.length} анимаций)`;
         button.addEventListener("click", () => selectProfile(profile));
         profiles.appendChild(button);
       }
-      loaded = true;
-      if (result.profiles.length) selectProfile(result.profiles[0]);
+      if (result.profiles.length) selectProfile(result.profiles.find(p => p.id === oldId) || result.profiles[0]);
     } catch (error) {
       message.textContent = `Не удалось прочитать библиотеку: ${error.message}`;
     } finally {
@@ -206,7 +393,7 @@
     }
   }
 
-  refresh.addEventListener("click", loadProfiles);
+  refresh.addEventListener("click", () => loadProfiles());
   sheetToggle.addEventListener("click", () => {
     if (!preview || sheetToggle.disabled) return;
     stopPlayback();
@@ -239,12 +426,13 @@
       if (!window.animationEditor?.loadSavedAnimation) throw new Error("Редактор ещё не готов.");
       const frames = Array.from({ length: source.count }, (_, index) => {
         const output = document.createElement("canvas");
-        output.width = output.height = source.frame;
+        output.width = output.height = source.editorSize;
         const context = output.getContext("2d");
         context.imageSmoothingEnabled = false;
         context.drawImage(source.image, (index % source.columns) * source.frame,
-          Math.floor(index / source.columns) * source.frame, source.frame, source.frame,
-          0, 0, source.frame, source.frame);
+          Math.floor(index / source.columns) * source.cellHeight, source.frame, source.cellHeight,
+          Math.floor((source.editorSize - source.frame) / 2),
+          Math.floor((source.editorSize - source.cellHeight) / 2), source.frame, source.cellHeight);
         return { layers: [{ name: "Оригинал (копия)", visible: true, opacity: 100,
           data: output.toDataURL("image/png") }] };
       });
@@ -253,11 +441,11 @@
       const deadline = performance.now() + 10000;
       while (!tab.classList.contains("active")) {
         if (performance.now() > deadline) throw new Error("Вкладка «Анимация» не открылась.");
-        await new Promise(resolve => requestAnimationFrame(resolve));
+        await new Promise(resolve => setTimeout(resolve, 16));
       }
       await window.animationEditor.loadSavedAnimation({
         id: newId(), name: `Копия ${source.name}`,
-        size: source.frame, format: "custom", fps: source.fps, frames
+        size: source.editorSize, format: "custom", fps: source.fps, frames
       });
     } catch (error) {
       const text = `Не удалось создать копию: ${error.message}`;
@@ -268,10 +456,84 @@
     }
   });
   clips.addEventListener("change", loadPreview);
+  search?.addEventListener("input", renderClipCards);
+  filter?.addEventListener("change", renderClipCards);
+  groupSize?.addEventListener("change", renderClipCards);
+  likedOnly?.addEventListener("change", renderClipCards);
+  replaceAnimation?.addEventListener("change", updateReplaceControls);
+  cloneButton?.addEventListener("click", () => {
+    if (!selected) return;
+    copyForm.hidden = false;
+    element("copy-error").textContent = "";
+    copyName.value = `${selected.name.slice(0, 70)} — копия`;
+    copyName.focus();
+    copyName.select();
+  });
+  element("cancel")?.addEventListener("click", () => { copyForm.hidden = true; });
+  copyForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!selected || cloneButton.disabled || refresh.disabled) return;
+    const name = copyName.value.trim();
+    if (!name) { element("copy-error").textContent = "Введи имя персонажа."; return; }
+    element("create").disabled = true;
+    element("copy-error").textContent = "";
+    cloneButton.disabled = true;
+    message.textContent = "Создаю копию персонажа…";
+    try {
+      const result = await astra.callBackend("clone_astra_character", {characterId: selected.id, name});
+      search.value = "";
+      filter.value = "all";
+      likedOnly.checked = false;
+      await loadProfiles(false, result.characterId);
+      message.textContent = selected?.id === result.characterId ? `Создана копия «${result.name}». Активный персонаж Astra не изменён.` : `Копия «${result.name}» создана. Обнови библиотеку.`;
+    } catch (error) {
+      element("copy-error").textContent = message.textContent = `Не удалось скопировать персонажа: ${error.message}`;
+    } finally { cloneButton.disabled = element("create").disabled = false; }
+  });
+  activateButton?.addEventListener("click", async () => {
+    if (!selected || selected.active) return;
+    activateButton.disabled = true;
+    try {
+      await astra.callBackend("activate_astra_character", {characterId: selected.id});
+      message.textContent = `Персонаж «${selected.name}» включён в Astra.`;
+      await loadProfiles();
+    } catch (error) {
+      message.textContent = `Не удалось включить персонажа: ${error.message}`;
+      updateReplaceControls();
+    }
+  });
+  replaceButton?.addEventListener("click", async () => {
+    if (replacing || !selected || !replaceAnimation.value || !clips.value) return;
+    const characterId = selected.id;
+    const clipKey = clips.value;
+    const animationId = replaceAnimation.value;
+    replacing = true;
+    replaceButton.disabled = true;
+    replaceButton.textContent = "Сохраняю…";
+    replaceMessage.textContent = "Заменяю PNG и параметры клипа…";
+    try {
+      const result = await astra.callBackend("replace_astra_clip", {
+        characterId, clipKey, animationId
+      });
+      await loadGalleryAnimations();
+      await loadProfiles(false, characterId);
+      const current = selected?.clips?.find(item => item.name === result.clip);
+          replaceMessage.textContent = current?.file?.startsWith("clips/")
+            ? `Изменения сохранены в персонажа. Клип «${result.clip}» обновлён.`
+        : `Готово. «${result.clip}» заменён, но обнови библиотеку Astra.`;
+    } catch (error) {
+      replaceMessage.textContent = `Замена не выполнена: ${error.message}`;
+    } finally {
+      replacing = false;
+      replaceButton.textContent = "Заменить выбранный клип";
+      updateReplaceControls();
+    }
+  });
+  loadGalleryAnimations();
   play.addEventListener("click", startPlayback);
   stop.addEventListener("click", stopPlayback);
   new MutationObserver(() => {
     if (page.hidden) { stopPlayback(); resetImportConfirmation(); return; }
-    if (!loaded && !refresh.disabled) loadProfiles();
+    if (!refresh.disabled) loadProfiles(true);
   }).observe(page, { attributes: true, attributeFilter: ["hidden"] });
 })();

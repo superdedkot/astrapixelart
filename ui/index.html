@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Astra Pixel Art</title>
+  <title>Nya Pixel Art</title>
   <script src="http://astra-plugin.localhost/bridge/astra-bridge.js"></script>
   <style>
     :root { color-scheme: normal; }
@@ -418,7 +418,7 @@
   </style>
 </head>
 <body>
-  <nav id="top-menu" aria-label="Разделы Astra Pixel Art">
+  <nav id="top-menu" aria-label="Разделы Nya Pixel Art">
     <button id="tab-art" type="button" class="active">Art</button>
     <button id="tab-animation" type="button">Анимация</button>
     <button id="tab-gallery" type="button">Галерея</button>
@@ -585,20 +585,64 @@
   </section>
 
   <section id="astra2d-page" class="panel" hidden style="height:calc(100% - 60px);overflow:auto">
-    <h2>Эмоции Astra — основа для твоего персонажа</h2>
-    <p>Возьми родные эмоции и анимации Astra за основу: посмотри, как устроены кадры, открой копию в редакторе и перерисуй под своего персонажа. Оригиналы и текущая модель Astra не изменяются.</p>
-    <p class="hint">Выбери профиль и анимацию, затем нажми «Копия в редактор» — можно менять рисунок, сохраняя движения и порядок кадров.</p>
-    <button id="astra2d-refresh" type="button">Обновить профили</button>
-    <p id="astra2d-message" aria-live="polite"></p>
-    <div id="astra2d-profiles" class="row"></div>
-    <h3 id="astra2d-title"></h3>
-    <div class="row">
-      <select id="astra2d-clips" aria-label="Анимация" style="max-width:100%" disabled></select>
-      <button id="astra2d-play" type="button" disabled>Воспроизвести</button>
-      <button id="astra2d-stop" type="button" disabled>Стоп</button>
+    <div class="astra-studio-heading">
+      <div>
+        <h2>Эмоции Astra</h2>
+        <p>Выбери персонажа и клип, посмотри покадровую анимацию, затем создай независимую копию для перерисовки.</p>
+      </div>
+      <button id="astra2d-refresh" type="button">↻ Обновить библиотеку</button>
     </div>
-    <button id="astra2d-import" type="button" disabled>Копия в редактор</button>
-    <button id="astra2d-sheet-toggle" type="button" disabled aria-expanded="false" aria-controls="astra2d-sheet-panel">Полный PNG-лист</button>
+    <p id="astra2d-message" aria-live="polite" class="hint"></p>
+    <div class="astra-studio-layout">
+      <aside class="astra-library-sidebar">
+        <div class="astra-section-title"><strong>Персонажи</strong><span id="astra2d-count">0</span></div>
+        <button id="astra2d-clone" type="button" class="astra-wide-action">＋ Копировать персонажа</button>
+        <form id="astra2d-copy-form" hidden>
+          <label>Имя нового персонажа<input id="astra2d-copy-name" required maxlength="80" autocomplete="off"></label>
+          <button type="submit" id="astra2d-create">Создать копию</button>
+          <button type="button" id="astra2d-cancel">Отмена</button>
+          <small id="astra2d-copy-error" role="alert"></small>
+        </form>
+        <button id="astra2d-activate" type="button" class="astra-wide-action" disabled>✓ Включить выбранного</button>
+        <div id="astra2d-profiles" class="astra-profile-list"></div>
+        <div class="astra-library-note">Копия получает свой пакет в библиотеке Astra. Исходный персонаж сохраняется.</div>
+      </aside>
+      <section class="astra-emotions-panel">
+        <div class="astra-emotions-toolbar">
+          <label class="astra-search"><span>⌕</span><input id="astra2d-search" type="search" placeholder="Найти эмоцию…" autocomplete="off"></label>
+          <select id="astra2d-filter" aria-label="Фильтр эмоций">
+            <option value="all">Все клипы</option>
+            <option value="regular">Эмоции</option>
+            <option value="overlay">Эффекты</option>
+          </select>
+          <label class="astra-group-size">Вид <select id="astra2d-group-size"><option value="0">Все вместе</option><option value="3">По 3 символам</option><option value="4" selected>По 4 символам</option></select></label>
+          <label class="astra-liked-only"><input id="astra2d-liked-only" type="checkbox"> ♥</label>
+          <select id="astra2d-clips" aria-label="Анимация" hidden disabled></select>
+        </div>
+        <div id="astra2d-clip-grid" class="astra-clip-grid"></div>
+        <p id="astra2d-empty" class="hint" hidden>Клипы не найдены.</p>
+      </section>
+      <section class="astra-inspector">
+        <div class="astra-section-title"><strong id="astra2d-title">Предпросмотр</strong><span id="astra2d-source-badge"></span></div>
+        <div class="astra-preview-stage"><canvas id="astra2d-preview" width="256" height="256" hidden></canvas><span id="astra2d-preview-placeholder">Выбери клип</span></div>
+        <div class="astra-preview-controls">
+          <button id="astra2d-play" type="button" disabled>▶ Плей</button>
+          <button id="astra2d-stop" type="button" disabled>■ Стоп</button>
+          <button id="astra2d-import" type="button" disabled>Копия в редактор</button>
+        </div>
+        <p id="astra2d-preview-message" aria-live="polite"></p>
+        <div id="astra2d-meta" class="astra-meta"></div>
+        <div class="astra-frame-heading"><strong>Кадры</strong><span id="astra2d-frame-count"></span></div>
+        <div id="astra2d-frame-strip" class="astra-frame-strip"></div>
+        <div class="astra-replace-box">
+          <strong>Заменить анимацию</strong>
+          <select id="astra2d-replace-animation" aria-label="Анимация из галереи" disabled><option value="">Выбери анимацию из галереи</option></select>
+          <button id="astra2d-replace" type="button" disabled>Заменить выбранный клип</button>
+          <small id="astra2d-replace-message"></small>
+        </div>
+        <button id="astra2d-sheet-toggle" type="button" disabled aria-expanded="false" aria-controls="astra2d-sheet-panel">Полный PNG-лист</button>
+      </section>
+    </div>
     <div id="astra2d-sheet-panel" hidden>
       <p id="astra2d-sheet-info"></p>
       <label>Масштаб листа:
@@ -613,8 +657,6 @@
         <img id="astra2d-sheet-image" alt="Полный PNG-лист выбранной анимации" style="display:block;max-width:none;image-rendering:pixelated">
       </div>
     </div>
-    <p id="astra2d-preview-message" aria-live="polite"></p>
-    <canvas id="astra2d-preview" width="256" height="256" hidden style="max-width:100%;image-rendering:pixelated;border:1px solid #606775"></canvas>
     <details><summary>Источник данных</summary><p id="astra2d-source" style="overflow-wrap:anywhere"></p></details>
   </section>
 
@@ -660,12 +702,17 @@
       <h2>Привет от автора</h2>
       <p>Доброго времени суток! Я кот. И я художник.</p>
       <p>Этот плагин — мой подарок другим художникам. Я постарался собрать в нём инструменты, которые сам хотел бы иметь под рукой: рисование пиксель-арта, создание анимаций для 2D-моделей Astra и анимированных стикеров.</p>
-      <p>Плагин ещё развивается. Новости об обновлениях буду публиковать в <a href="https://t.me/super_ded_kot" target="_blank" rel="noopener noreferrer">моём Telegram-канале</a> — если APA вам зайдёт, буду рад вас там видеть.</p>
-      <p class="settings-version">Astra Pixel Art 0.3.2 beta</p>
-      <p>Пользуйтесь APA с удовольствием!<br>Ваш Доктор Кот 🐱</p>
+      <p>Плагин ещё развивается. Новости об обновлениях буду публиковать в <a href="https://t.me/super_ded_kot" target="_blank" rel="noopener noreferrer">моём Telegram-канале</a> — если Nya Pixel Art вам зайдёт, буду рад вас там видеть.</p>
+      <p class="settings-version">Nya Pixel Art 0.3.5</p>
+      <p>Пользуйтесь Nya Pixel Art с удовольствием!<br>Ваш Доктор Кот 🐱</p>
     </div>
     <section id="settings-windows" class="panel settings-card" data-settings-section>
        <h2>Визуал</h2>
+      <label class="settings-toggle-row" for="appearance-followAstra">
+        <span>Оформление Astra</span>
+        <input id="appearance-followAstra" type="checkbox" role="switch" aria-describedby="appearance-mode-note">
+      </label>
+      <p id="appearance-mode-note" aria-live="polite"></p>
       <p>Изменения применяются сразу ко всем панелям плагина, но не к рисункам.</p>
       <div class="settings-range-row">
       <label for="appearance-opacity">Непрозрачность панелей</label>
@@ -699,6 +746,7 @@
     </section>
     <section id="settings-fonts" class="panel settings-card" data-settings-section>
       <h2>Шрифты</h2>
+      <p id="appearance-font-note" hidden>Шрифт и цвет текста задаёт Astra. Чтобы изменить их, выключи «Оформление Astra» в разделе «Визуал».</p>
       <label for="appearance-font">Шрифт интерфейса</label>
       <select id="appearance-font">
         <option value="pixel">Пиксельный — Tiny5 (по умолчанию, с кириллицей)</option>

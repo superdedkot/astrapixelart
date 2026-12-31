@@ -137,7 +137,8 @@
 
     try {
       const result = await astra.callBackend(
-        "load_animation", { id: item.id }
+        item.size > 512 || item.oversized ? "gallery_copy" : "load_animation",
+        { id: item.id, kind: "animation", preview: true }
       );
       if (version !== playbackVersion) return;
 
@@ -202,6 +203,8 @@
         const tile = document.createElement("div");
         tile.className = "animation-gallery-tile";
         tile.dataset.animationId = item.id;
+        tile.dataset.size = item.size;
+        tile.dataset.oversized = String(Boolean(item.oversized));
 
         const preview = document.createElement("canvas");
         preview.width = 96;
@@ -213,7 +216,7 @@
 
         const details = document.createElement("small");
         details.textContent =
-          `${item.frames} кадров · ${item.size}×${item.size}`;
+          `${item.frames} кадров · ${item.size}×${item.size}` + (item.size > 512 ? " · Бета" : "");
 
         const button = document.createElement("button");
         button.type = "button";

@@ -84,6 +84,7 @@ let changingOpacity = false;
 let projectId = "";
 let projectName = "Проект 1";
 let ready = false;
+let untouchedDraft = false;
 let saveTimer = null;
 let saveQueue = Promise.resolve();
 
@@ -1352,6 +1353,7 @@ function projectData() {
 
 function scheduleSave() {
   if (!ready || !projectId) return;
+  untouchedDraft = false;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     saveNow().catch((error) => {
@@ -1360,7 +1362,9 @@ function scheduleSave() {
   }, 1000);
 }
 
-function saveNow() {
+function saveNow(explicit = false) {
+  if (!ready || !projectId || !layers.length || (untouchedDraft && !explicit)) return Promise.resolve();
+  untouchedDraft = false;
   clearTimeout(saveTimer);
   saveTimer = null;
 
@@ -1427,7 +1431,7 @@ function decodeLayer(data) {
   });
 }
 
-async function applyProject(project) {
+async function applyProject(project, current = () => true) {
   const validSizes = [8, 16, 32, 64, 128, 256, 512];
 
   if (!project || !validSizes.includes(project.size) ||
@@ -1442,6 +1446,7 @@ async function applyProject(project) {
     project.layers.map((layer) => decodeLayer(layer.data))
   );
 
+  if (!current()) return false;
   const restored = project.layers.map((layer, index) => {
     const image = document.createElement("canvas");
     image.width = project.size * 3; image.height = project.size * 3; const source = images[index]; if (source.width === project.size && source.height === project.size) { image.getContext("2d").drawImage(source, project.size, project.size); } else if (source.width === project.size * 3 && source.height === project.size * 3) { image.getContext("2d").drawImage(source, 0, 0); } else { throw new Error("Недопустимый размер изображения слоя."); }
@@ -1502,15 +1507,21 @@ async function applyProject(project) {
   ready = true;
 }
 
-async function openProject(id) {
-  const result = await astra.callBackend("load_project", {id});
-  await applyProject(result.project);
-  await saveNow();
+async function openProject(id, reduced = false, current = () => true) {
+  const result = await astra.callBackend(reduced ? "gallery_copy" : "load_project", {id, kind: "project"});
+  if (!current()) return false;
+  if (reduced) result.project.id = newId();
+  if (await applyProject(result.project, current) === false) return false;
+  untouchedDraft = reduced;
+  if (!reduced) await saveNow();
   await refreshGallery();
+  if (!current()) return false;
   status.textContent = `Открыт проект «${projectName}».`;
+  return true;
 }
 
 function startEmptyProject(name) {
+  untouchedDraft = false;
   ready = false;
   clearTimeout(saveTimer);
   saveTimer = null;
@@ -1571,7 +1582,7 @@ saveProjectButton.addEventListener("click", async () => {
   status.textContent = "Сохраняю проект...";
 
   try {
-    await saveNow();
+    await saveNow(true);
     await refreshGallery();
     status.textContent =
       `Проект «${projectName}» сохранён.`;
@@ -1668,7 +1679,15 @@ async function start() {
       (item) => item.id === result.activeId
     );
 
-    if (active) {
+    if (result.activeId && !active) {
+      startEmptyProject("Черновик");
+      untouchedDraft = true;
+      status.textContent = "Активная работа недоступна. Открыт временный холст.";
+    } else if (active && (active.size > 512 || active.oversized)) {
+      startEmptyProject("Черновик");
+      untouchedDraft = true;
+      status.textContent = `«${active.name}» (${active.size}×${active.size}) — большой проект. Оригинал оставлен в галерее. Открыт временный холст.`;
+    } else if (active) {
       await openProject(active.id);
     } else {
       startEmptyProject(`Проект ${items.length + 1}`);
@@ -1677,10 +1696,32 @@ async function start() {
       status.textContent = "Новый проект создан и сохранён.";
     }
   } catch (error) {
-    ready = false;
+    if (!ready || !layers.length) {
+      startEmptyProject("Черновик");
+      untouchedDraft = true;
+    }
     status.textContent =
       `Не удалось открыть проекты: ${error.message}`;
   }
 }
 
-start();
+const artStartup = start();
+
+function confirmGalleryCopy(item) {
+  return new Promise(resolve => {
+    const dialog = document.createElement("dialog");
+    dialog.style.cssText = "max-width:min(440px,90vw);border-radius:14px;border:1px solid #888;background:#29242a;color:white";
+    const warning = document.createElement("p");
+    warning.textContent = `«${item.name}» (${item.size}×${item.size}). Свыше 512 пикселей — бета-тест. Для полного разрешения рекомендуем Nya Art Studio. Здесь можно открыть копию до 512×512 с потерей мелких деталей. Оригинал сохранится.`;
+    const cancel = document.createElement("button");
+    cancel.textContent = "Отмена";
+    cancel.onclick = () => dialog.close();
+    const accept = document.createElement("button");
+    accept.textContent = "Открыть уменьшенную копию";
+    accept.onclick = () => dialog.close("copy");
+    dialog.append(warning, cancel, accept);
+    document.body.appendChild(dialog);
+    dialog.onclose = () => { dialog.remove(); resolve(dialog.returnValue === "copy"); };
+    dialog.showModal();
+  });
+}

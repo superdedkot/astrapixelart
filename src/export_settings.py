@@ -102,7 +102,7 @@ def choose_export_directory():
     script = """
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-$dialog.Description = 'Astra Pixel Art: export folder'
+$dialog.Description = 'Nya Pixel Art: export folder'
 $dialog.SelectedPath = $env:APA_EXPORT_DIRECTORY
 $owner = New-Object System.Windows.Forms.Form
 $owner.TopMost = $true

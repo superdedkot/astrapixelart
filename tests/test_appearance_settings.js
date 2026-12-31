@@ -32,7 +32,7 @@ function setup(stored, failStorage = false, backend = undefined) {
     astra: backend && { callBackend: backend },
     document: {
       getElementById: id => elements[id] ||= make(),
-      documentElement: { style: { setProperty(key, value) { properties[key] = value; } } },
+      documentElement: { toggleAttribute(key, value) { properties[key] = value; }, style: { setProperty(key, value) { properties[key] = value; } } },
       querySelectorAll: selector => selector === "[data-settings-target]" ? buttons : sections
     },
     localStorage: {
@@ -136,6 +136,25 @@ console.log("PASS: appearance controls, storage reload/failure, validation, rese
   const second = setup(null, true, backend);
   await flush();
   assert.equal(second.properties["--apa-surface"], "rgba(65, 22, 34, 0.75)");
+  const follow = second.elements["appearance-followAstra"];
+  assert.equal(follow.checked, false);
+  follow.checked = true;
+  follow.handlers.change();
+  await flush();
+  assert.equal(file.followAstra, true);
+  const linked = setup(null, true, backend);
+  await flush();
+  assert.equal(linked.properties['data-follow-astra'], true);
+  for (const key of ['font','glass','opacity','radius','reset-windows','reset-fonts']) {
+    assert.equal(linked.elements['appearance-' + key].disabled, true);
+  }
+  linked.elements['appearance-followAstra'].checked = false;
+  linked.elements['appearance-followAstra'].handlers.change();
+  await flush();
+  assert.equal(file.followAstra, false);
+  assert.equal(file.opacity, 75);
+  assert.equal(file.font, 'hand');
+  assert.equal(linked.elements['appearance-blur'].disabled, false);
   let finishLoad;
   const racing = setup(null, true, (method) => method === "load_appearance"
     ? new Promise(resolve => { finishLoad = resolve; }) : Promise.resolve({ ok: true }));

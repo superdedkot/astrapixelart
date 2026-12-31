@@ -42,6 +42,12 @@ class AppearanceTests(unittest.TestCase):
             restored = asyncio.run(scope["load_appearance"](None))["settings"]
             self.assertEqual(restored["secondaryColor"], "#2c2c30")
             self.assertEqual(restored["buttonOpacity"], 8)
+            for mode in (True, False):
+                saved = dict(settings, followAstra=mode)
+                asyncio.run(scope["save_appearance"](None, settings=saved))
+                self.assertEqual(asyncio.run(scope["load_appearance"](None))["settings"], saved)
+            with self.assertRaises(ValueError):
+                asyncio.run(scope["save_appearance"](None, settings=dict(settings, followAstra=1)))
 
     def test_bundled_fonts_have_russian_alphabet(self):
         for name in ("Tiny5.ttf", "Caveat.ttf"):

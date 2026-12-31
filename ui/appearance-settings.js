@@ -15,6 +15,7 @@
     const number = (key, min, max) => typeof data[key] === "number" && Number.isFinite(data[key])
       ? Math.round(Math.max(min, Math.min(max, data[key]))) : defaults[key];
     return {
+      followAstra: data.followAstra === true,
       opacity: number("opacity", 10, 100), radius: number("radius", 0, 36),
       glass: typeof data.glass === "boolean" ? data.glass : defaults.glass,
       blur: number("blur", 0, 24), buttonOpacity: number("buttonOpacity", 0, 100),
@@ -37,8 +38,21 @@
   const element = name => document.getElementById(`appearance-${name}`);
   const controls = Object.fromEntries(Object.keys(defaults).map(key => [key, element(key)]));
   const status = element("status");
+  const follow = element("followAstra");
+  follow.addEventListener("change", () => {
+    settings.followAstra = follow.checked;
+    saveAppearance();
+  });
 
   function applyAppearance() {
+    const linked = Boolean(settings.followAstra);
+    follow.checked = linked;
+    document.documentElement.toggleAttribute("data-follow-astra", linked);
+    element("mode-note").textContent = linked
+      ? "Цвета, шрифты и эффекты следуют теме Astra. Выключи переключатель, чтобы вернуть своё оформление."
+      : "Своё оформление. При переключении на Astra твои настройки сохранятся.";
+    element("font-note").hidden = !linked;
+    element("reset-windows").disabled = element("reset-fonts").disabled = linked;
     const style = document.documentElement.style;
     const rgb = hex => hex.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16)).join(", ");
     style.setProperty("--apa-surface", `rgba(${rgb(settings.panelColor)}, ${settings.opacity / 100})`);
@@ -57,6 +71,7 @@
       style.setProperty(`--apa-${key}-progress`, `${(settings[key] - min) / (max - min) * 100}%`);
     }
     for (const key of Object.keys(defaults)) {
+      controls[key].disabled = linked;
       if (key === "glass") controls[key].checked = settings[key];
       else controls[key].value = String(settings[key]);
     }
@@ -64,7 +79,7 @@
     element("radius-value").textContent = `${settings.radius} px`;
     element("blur-value").textContent = `${settings.blur} px`;
     element("buttonOpacity-value").textContent = `${settings.buttonOpacity}%`;
-    controls.blur.disabled = !settings.glass;
+    controls.blur.disabled = linked || !settings.glass;
   }
   function saveAppearance() {
     const currentRevision = ++revision;
@@ -97,7 +112,6 @@
   }
   element("reset-windows").addEventListener("click", () => {
     for (const key of ["opacity", "radius", "glass", "blur", "panelColor", "controlColor", "toggleColor", "secondaryColor", "buttonColor", "buttonOpacity"]) settings[key] = defaults[key];
-    saveAppearance();
     saveAppearance();
   });
   element("reset-fonts").addEventListener("click", () => {
@@ -148,6 +162,7 @@
   requestAnimationFrame(updateNavigation);
   applyAppearance();
   if (backend) {
+    follow.disabled = true;
     backend("load_appearance", {}).then(result => {
       if (revision !== 0) return;
       if (result.settings) {
@@ -159,6 +174,6 @@
       }
     }).catch(() => {
       status.textContent = "Не удалось прочитать файл оформления. Перезапусти обновлённый плагин.";
-    });
+    }).finally(() => { follow.disabled = false; });
   }
 })();

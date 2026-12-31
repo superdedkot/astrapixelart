@@ -26,6 +26,7 @@ async function main() {
   let observer, tick, copied, available = false, request, confirmationTimeout;
   let failImport = false;
   let sheetWidth = 192, sheetHeight = 128;
+  let cell, frameCount;
   const clip = { key: "copy|clips|0", name: "dance", fps: 10 };
   const context = {
     document: { getElementById: id => elements[id], createElement: () => new Element() },
@@ -44,7 +45,7 @@ async function main() {
     astra: { async callBackend(method, params) {
       if (method === "list_astra_2d") return { source: "fixture", notice: "", profiles: [{ id: "pu", name: "pu", clips: [clip] }], packs: [{ id: "copy", name: "Copy", clips: [clip] }] };
       request = params;
-      return available ? { available: true, dataUrl: "fixture", frame: 64, fps: 10, loops: true } : { available: false, message: "Встроенный PNG недоступен" };
+      return available ? { available: true, dataUrl: "fixture", frame: 64, cell, frames: frameCount, fps: 10, loops: true } : { available: false, message: "Встроенный PNG недоступен" };
     } }
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../ui/astra-library.js"), "utf8"), context);
@@ -113,6 +114,24 @@ async function main() {
     assert.equal(copied.frames.length, count);
     assert.equal(copied.format, "custom");
   }
+  // Astra wait_big uses 36px cells, not the pack's default 64px.
+  sheetWidth = 180; sheetHeight = 252; cell = [36, 36];
+  select.handlers.change(); await flush();
+  assert.equal(elements["astra2d-play"].disabled, false);
+  assert.equal(elements["astra2d-import"].disabled, false);
+  assert.match(elements["astra2d-preview-message"].textContent, /35 кадров/);
+  await elements["astra2d-import"].click();
+  await elements["astra2d-import"].click();
+  assert.equal(copied.size, 64);
+  assert.equal(copied.frames.length, 35);
+  sheetHeight = 36; frameCount = 4;
+  select.handlers.change(); await flush();
+  await elements["astra2d-import"].click();
+  await elements["astra2d-import"].click();
+  assert.equal(copied.frames.length, 4);
+  frameCount = 6;
+  select.handlers.change(); await flush();
+  assert.equal(elements["astra2d-import"].disabled, true);
   elements["astra2d-page"].hidden = true; observer(); assert.equal(tick, null);
   console.log("Astra library UI: unavailable PNG, pack selection, playback/stop, confirmation and independent editable copy passed.");
 }
